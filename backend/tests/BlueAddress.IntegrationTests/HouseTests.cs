@@ -59,7 +59,9 @@ public class HouseTests(ApiFactory f)
         h.GetProperty("newAddress").GetString().Should().Be("15 Đường Thử T-DUP, Khu phố 1, Phường Tân An, Tỉnh Tây Ninh");
         h.GetProperty("computedSide").GetString().Should().Be("Left");
         h.GetProperty("side").GetString().Should().Be("Odd");
-        h.GetProperty("ownerIdNumber").GetString().Should().Be("072200001234"); // diachinh has house.view_pii
+        h.GetProperty("ownerIdNumber").GetString().Should().NotBe("072200001234").And.Contain("*"); // masked by default (NĐ 13/2023)
+        var pii = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/houses/{a.GetProperty("id").GetGuid()}/pii");
+        pii.GetProperty("ownerIdNumber").GetString().Should().Be("072200001234"); // diachinh has house.view_pii; the read is audited
 
         var b = await Json(await admin.PostAsJsonAsync("/api/v1/houses", new { hamletId = kp1, streetId = street, currentNumber = "15", ownerName = "Trần Thị B", lng = 106.4045, lat = 10.5401 }, ApiFactory.Json));
         b.GetProperty("warnings").EnumerateArray().Select(w => w.GetProperty("code").GetString()).Should().Contain("DUPLICATE_NUMBER");

@@ -35,6 +35,15 @@ public class AdminUnitsController(AppDbContext db) : ControllerBase
         return GeoJson(fc);
     }
 
+    /// <summary>Khu phố chứa một tọa độ (tự điền khu phố khi lập hồ sơ).</summary>
+    [HttpGet("locate"), Authorize]
+    public async Task<object?> Locate([FromQuery] double lng, [FromQuery] double lat, CancellationToken ct)
+    {
+        var p = Application.Numbering.GeoMath.Pt(lng, lat);
+        return await db.AdminUnits.AsNoTracking().Where(a => a.Level == AdminLevel.Hamlet && a.Boundary != null && a.Boundary.Contains(p))
+            .Select(a => new { a.Id, a.Code, a.Name, a.ParentId }).FirstOrDefaultAsync(ct);
+    }
+
     [HttpPost, HasPermission(Perms.AdminUnitsManage)]
     public async Task<object> Create(AdminUnitUpsert req, CancellationToken ct)
     {
@@ -241,6 +250,78 @@ public class StreetsController(AppDbContext db, ICurrentUser me) : ControllerBas
         var s = await db.Streets.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException();
         db.Streets.Remove(s); await db.SaveChangesAsync(ct);
         return NoContent();
+    }
+
+    /// <summary>
+    /// DM-03: nhập tuyến từ GeoJSON (OSM/Overpass qua tools/osm-streets-import, hoặc tệp GIS). Gộp các đoạn cùng tên thành một tuyến,
+    /// cập nhật tuyến đã có (theo OsmId hoặc tên) và tạo tuyến mới. dryRun=true chỉ trả về kết quả dự kiến.
+    /// </summary>
+    [HttpPost("import-geojson"), HasPermission(Perms.StreetsManage), RequestSizeLimit(100_000_000)]
+    public async Task<object> ImportGeoJson(IFormFile file, [FromQuery] bool dryRun = false, [FromQuery] bool overwriteGeometry = false, CancellationToken ct = default)
+    {
+        using var sr = new StreamReader(file.OpenReadStream());
+        var json = await sr.ReadToEndAsync(ct);
+        var opts = new JsonSerializerOptions { Converters = { new GeoJsonConverterFactory() } };
+        FeatureCollection fc;
+        try { fc = JsonSerializer.Deserialize<FeatureCollection>(json, opts) ?? new FeatureCollection(); }
+        catch (Exception e) { throw new BusinessException("GEOJSON_INVALID", "Tệp GeoJSON không hợp lệ: " + e.Message); }
+        var commune = me.CommuneId ?? await db.AdminUnits.Where(a => a.Level == AdminLevel.Commune).Select(a => (Guid?)a.Id).FirstOrDefaultAsync(ct)
+            ?? throw new BusinessException("STREET_COMMUNE_REQUIRED", "Chưa có xã/phường");
+        var groups = new Dictionary<string, (string Name, List<LineString> Lines, string? OsmId, string? Highway)>();
+        var skipped = 0;
+        foreach (var f in fc)
+        {
+            var name = f.Attributes?.GetOptionalValue("name")?.ToString()?.Trim();
+            var lines = f.Geometry switch { LineString l => [l], MultiLineString ml => ml.Geometries.Cast<LineString>().ToList(), _ => new List<LineString>() };
+            if (string.IsNullOrWhiteSpace(name) || lines.Count == 0) { skipped++; continue; }
+            var key = VnText.StreetKey(name);
+            var osm = f.Attributes?.GetOptionalValue("@id")?.ToString() ?? f.Attributes?.GetOptionalValue("osm_id")?.ToString() ?? f.Attributes?.GetOptionalValue("id")?.ToString();
+            if (!groups.TryGetValue(key, out var g)) groups[key] = g = (VnText.Nfc(name), [], osm, f.Attributes?.GetOptionalValue("highway")?.ToString());
+            g.Lines.AddRange(lines);
+        }
+        var existing = await db.Streets.Where(s => s.AdminUnitId == commune).ToListAsync(ct);
+        var created = new List<string>(); var updated = new List<string>(); var unchanged = new List<string>();
+        var n = existing.Count;
+        foreach (var (key, g) in groups)
+        {
+            var merged = MergeLines(g.Lines);
+            var match = existing.FirstOrDefault(s => (g.OsmId != null && s.OsmId == g.OsmId) || VnText.StreetKey(s.Name) == key || s.Aliases.Any(a => VnText.StreetKey(a) == key));
+            if (match is null)
+            {
+                created.Add(g.Name);
+                if (dryRun) continue;
+                var type = g.Name.StartsWith("Hẻm", StringComparison.OrdinalIgnoreCase) ? StreetType.Hem : g.Name.StartsWith("Ngõ", StringComparison.OrdinalIgnoreCase) ? StreetType.Ngo : StreetType.Duong;
+                var s = new Street { AdminUnitId = commune, Code = $"OSM{++n:000}", Name = g.Name.StartsWith("Đường ", StringComparison.OrdinalIgnoreCase) ? g.Name[6..] : g.Name, Type = type, Geometry = merged, OsmId = g.OsmId, Aliases = [g.Name] };
+                s.LengthM = HouseGeo.StreetLength(merged);
+                db.Streets.Add(s);
+            }
+            else if (match.Geometry is null || overwriteGeometry)
+            {
+                updated.Add(match.Name);
+                if (dryRun) continue;
+                match.Geometry = merged; match.LengthM = HouseGeo.StreetLength(merged); match.OsmId ??= g.OsmId;
+                await RecomputeHouses(match, ct);
+            }
+            else unchanged.Add(match.Name);
+        }
+        if (!dryRun) await db.SaveChangesAsync(ct);
+        return new { dryRun, features = fc.Count, skipped, created, updated, unchanged };
+    }
+
+    /// <summary>Joins OSM way segments end-to-end into one LineString (longest chain wins; remaining pieces are appended by nearest end).</summary>
+    private static LineString MergeLines(List<LineString> lines)
+    {
+        var merger = new NetTopologySuite.Operation.Linemerge.LineMerger();
+        foreach (var l in lines) merger.Add(l);
+        var merged = merger.GetMergedLineStrings().Cast<LineString>().OrderByDescending(l => l.Length).ToList();
+        var coords = merged[0].Coordinates.ToList();
+        foreach (var extra in merged.Skip(1))
+        {
+            var c = extra.Coordinates;
+            if (c[0].Distance(coords[^1]) <= c[^1].Distance(coords[^1])) coords.AddRange(c); else coords.AddRange(c.Reverse());
+        }
+        var gf = Application.Numbering.GeoMath.Factory;
+        return gf.CreateLineString(coords.ToArray());
     }
 
     /// <summary>Lớp tuyến đường GeoJSON (màu theo loại, nhãn tên) trong vùng nhìn.</summary>

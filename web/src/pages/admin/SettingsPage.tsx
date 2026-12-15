@@ -32,13 +32,12 @@ export default function SettingsPage() {
 
   const basemaps = [
     { value: 'osm', label: 'OpenStreetMap (mặc định, không cần khóa)' },
-    { value: 'carto', label: 'Carto Voyager' },
-    { value: 'vietmap', label: 'VietMap (cần khóa)' },
-    { value: 'google', label: 'Google Maps (cần khóa)' },
+    { value: 'esri-street', label: 'Esri World Street Map (không cần khóa, dự phòng mặc định)' },
+    { value: 'carto', label: 'Carto Voyager (cần khóa khi dùng chính thức)' },
+    { value: 'vietmap', label: 'VietMap (cần khóa — nhập ở "Khóa bản đồ web")' },
   ]
   const sats = [
     { value: 'esri', label: 'Esri World Imagery (mặc định)' },
-    { value: 'google', label: 'Google vệ tinh (cần khóa)' },
   ]
 
   return (

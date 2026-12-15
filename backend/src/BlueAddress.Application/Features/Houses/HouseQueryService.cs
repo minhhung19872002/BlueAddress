@@ -38,8 +38,8 @@ public class HouseQueryService(IAppDbContext db, IPiiProtector pii)
                 (h.OwnerNameUnaccent != null && EF.Functions.Like(h.OwnerNameUnaccent, keyLike)) ||
                 (h.RepresentativeName != null && EF.Functions.ILike(h.RepresentativeName, like)) ||
                 (hash != null && (h.OwnerIdNumberHash == hash || h.OwnerPhoneHash == hash)) ||
-                (h.NewAddress != null && EF.Functions.ILike(h.NewAddress, like)) ||
-                (h.OldAddress != null && EF.Functions.ILike(h.OldAddress, like)) ||
+                (h.NewAddress != null && EF.Functions.ILike(h.NewAddress, num != null ? raw + "%" : like)) ||
+                (num == null && h.OldAddress != null && EF.Functions.ILike(h.OldAddress, like)) ||
                 (num != null && h.CurrentNumber == num && h.Street != null && EF.Functions.ILike(EF.Functions.Unaccent(h.Street.Name.ToLower()), streetKey!)) ||
                 (h.Street != null && EF.Functions.ILike(EF.Functions.Unaccent(h.Street.Name.ToLower()), keyLike)));
         }

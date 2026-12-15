@@ -145,10 +145,10 @@ public class DemoSeeder(AppDbContext db, IPiiProtector pii, ILogger<DemoSeeder> 
                         }
                         else
                         {
-                            var number = n.ToString();
-                            if (roll < 0.17) number += "A"; // sub-number
-                            else n += 2;
-                            if (roll < 0.17) { /* sub number keeps n for the next main */ }
+                            // ~7 % are sub-numbers squeezed in after the previous main number (e.g. 13A after 13).
+                            string number;
+                            if (roll < 0.17 && n > 2) number = (n - 2) + "A";
+                            else { number = n.ToString(); n += 2; }
                             h.CurrentNumber = number;
                             if (HouseNumber.TryParse(number, out var hn)) { h.MainNumber = hn.Main; h.SubSuffix = hn.Suffix; h.NumberType = hn.IsSub ? NumberType.Sub : NumberType.Main; }
                             h.Side = parity;

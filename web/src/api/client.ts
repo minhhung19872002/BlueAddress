@@ -90,3 +90,16 @@ export function clean<T extends Record<string, unknown>>(o: T): Partial<T> {
   })
   return r as Partial<T>
 }
+
+/** POST that returns a file (PDF labels, plate designs…). */
+export async function postDownload(url: string, body: unknown, fallbackName = 'tai-ve') {
+  const r = await api.post(url, body, { responseType: 'blob' })
+  const cd = (r.headers['content-disposition'] as string | undefined) ?? ''
+  const m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd)
+  const name = m ? decodeURIComponent(m[1] ?? m[2]) : fallbackName
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(r.data)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}

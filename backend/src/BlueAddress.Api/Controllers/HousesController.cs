@@ -61,11 +61,40 @@ public class HousesController(HouseService houses, HouseQueryService query, Hous
         return new
         {
             r.Id, r.HouseCode, r.CurrentNumber, r.Street, r.StreetId, r.Hamlet, r.HamletId, r.NewAddress, r.OldAddress, r.OwnerName, r.RepresentativeName,
-            OwnerIdNumber = showPii ? id : VnText.MaskId(id), OwnerPhone = showPii ? ph : VnText.MaskPhone(ph),
+            OwnerIdNumber = VnText.MaskId(id), OwnerPhone = VnText.MaskPhone(ph), // full values only via /pii (audited)
             NumberStatus = r.NumberStatus.ToString(), NumberType = r.NumberType.ToString(), PositionType = r.PositionType.ToString(), Side = r.Side?.ToString(),
             ReviewStage = r.ReviewStage.ToString(), Source = r.Source.ToString(), PlateStatus = r.PlateStatus?.ToString(), r.NeedsResurvey, r.HasRuleWarning,
             r.StatusName, r.StatusColor, r.Lng, r.Lat, r.ChainageM, r.CreatedAt, r.UpdatedAt, r.BuildingType, r.Floors, r.HouseholdCount, r.SubmittedAt, r.ResurveyReason,
         };
+    }
+
+    /// <summary>BD-01/BD-04 Lớp điểm nhà cho bản đồ (GeoJSON gọn, màu theo trạng thái, dùng cùng bộ lọc với danh sách). Client gom cụm.</summary>
+    [HttpGet("map"), HasPermission(Perms.HouseView)]
+    public async Task<IActionResult> MapLayer([FromQuery] HouseFilter f, CancellationToken ct)
+    {
+        var rows = await query.Query(f).Where(h => h.Location != null)
+            .Select(h => new { h.Id, h.CurrentNumber, h.HouseCode, X = h.Location!.X, Y = h.Location.Y, h.NumberStatus, h.ReviewStage, h.PlateStatus, h.NeedsResurvey, h.HasRuleWarning,
+                Color = h.Status != null ? h.Status.ColorHex : null, Street = h.Street != null ? h.Street.Name : h.RawStreetName, h.OwnerName })
+            .Take(50_000).ToListAsync(ct);
+        var sb = new System.Text.StringBuilder(rows.Count * 220);
+        sb.Append("{\"type\":\"FeatureCollection\",\"features\":[");
+        var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            if (i > 0) sb.Append(',');
+            sb.Append("{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[")
+              .Append(r.X.ToString("0.0000000", System.Globalization.CultureInfo.InvariantCulture)).Append(',')
+              .Append(r.Y.ToString("0.0000000", System.Globalization.CultureInfo.InvariantCulture)).Append("]},\"properties\":");
+            sb.Append(JsonSerializer.Serialize(new
+            {
+                id = r.Id, n = r.CurrentNumber, code = r.HouseCode, st = r.NumberStatus.ToString(), rv = r.ReviewStage.ToString(), pl = r.PlateStatus?.ToString(),
+                rs = r.NeedsResurvey, w = r.HasRuleWarning, c = r.Color ?? "#8c8c8c", s = r.Street, o = r.OwnerName,
+            }, opts));
+            sb.Append('}');
+        }
+        sb.Append("]}");
+        return Content(sb.ToString(), "application/geo+json; charset=utf-8");
     }
 
     /// <summary>HS-01 Thanh chỉ số tổng hợp.</summary>

@@ -19,7 +19,7 @@ public class AppSettings
     public string MobileMapKey { get; set; } = "";
     public string StreetBasemap { get; set; } = "osm";
     public string SatelliteBasemap { get; set; } = "esri";
-    public string FallbackBasemap { get; set; } = "carto";
+    public string FallbackBasemap { get; set; } = "esri-street";
     public bool PoiEnabled { get; set; } = true;
     public string RoutingProvider { get; set; } = "osrm";
     public double[] OfficeLocation { get; set; } = [106.4139, 10.5359];

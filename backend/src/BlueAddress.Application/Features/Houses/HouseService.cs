@@ -25,6 +25,13 @@ public partial class HouseService(IAppDbContext db, ICurrentUser me, IPiiProtect
         }
         var s = await settings.GetAsync(ct);
         var h = new House { Id = input.Id ?? Guid.CreateVersion7() };
+        if (input.HamletId is null && input.Lng is not null && input.Lat is not null)
+        {
+            // Auto-detect the hamlet from the location (boundary containment).
+            var p = GeoMath.Pt(input.Lng.Value, input.Lat.Value);
+            input.HamletId = await db.AdminUnits.AsNoTracking().Where(a => a.Level == AdminLevel.Hamlet && a.Boundary != null && a.Boundary.Contains(p))
+                .Select(a => (Guid?)a.Id).FirstOrDefaultAsync(ct);
+        }
         var (commune, hamlet) = await ResolveAreaAsync(input.HamletId, ct);
         h.CommuneId = commune.Id;
         h.HamletId = hamlet?.Id;
@@ -165,7 +172,8 @@ public partial class HouseService(IAppDbContext db, ICurrentUser me, IPiiProtect
             h.CommuneId, h.HamletId, Hamlet = h.Hamlet?.Name, h.StreetId, Street = h.Street?.Name, StreetOddSide = h.Street?.OddSide.ToString(), h.ParentStreetId, ParentStreet = parent, h.RawStreetName,
             h.CurrentNumber, h.MainNumber, h.SubSuffix, NumberType = h.NumberType.ToString(), PositionType = h.PositionType.ToString(), Side = h.Side?.ToString(),
             NumberStatus = h.NumberStatus.ToString(), h.OldAddress, h.NewAddress,
-            h.OwnerName, OwnerIdNumber = showPii ? cccd : VnText.MaskId(cccd), OwnerPhone = showPii ? phone : VnText.MaskPhone(phone), PiiMasked = !showPii,
+            h.OwnerName, // NĐ 13/2023: always masked here; the full value is only returned by GetPiiAsync, which writes an audit entry.
+            OwnerIdNumber = VnText.MaskId(cccd), OwnerPhone = VnText.MaskPhone(phone), PiiMasked = true, CanViewPii = showPii,
             h.RepresentativeName, h.HouseholdCount, h.BuildingTypeId, h.Floors, h.LandAreaM2, h.FloorAreaM2, h.UsageStatusId, h.NeedsPlate, h.Notes,
             Lng = h.Location?.X, Lat = h.Location?.Y, h.LocationAccuracyM, LocationSource = h.LocationSource?.ToString(), h.ChainageM, ComputedSide = h.ComputedSide?.ToString(),
             SuggestedSide = HouseGeo.SuggestedParity(h, h.Street)?.ToString(), h.DistanceToStreetM,

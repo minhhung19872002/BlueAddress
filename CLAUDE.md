@@ -26,4 +26,10 @@ Tài khoản demo: xem `docs/TAI_KHOAN_DEMO.md` (mật khẩu chung `BlueAddress
 - Không dùng MediatR (v13+ là thương mại): Application dùng service class; FluentValidation cho validate.
 - QuestPDF: chỉ dùng font `Lato` (đi kèm, có tiếng Việt); không dùng ký tự ngoài font.
 - Windows: cổng 5xxxx một số bị Hyper-V giữ (xem `netsh int ipv4 show excludedportrange`).
+- PII hiển thị luôn bị che (danh sách, chi tiết); giá trị đầy đủ chỉ qua `GET /houses/{id}/pii` (ghi nhật ký `ViewPii`).
+- Tham số `[FromQuery]` kiểu đối tượng KHÔNG đặt tên `q` (trùng query key `q` → binder coi là prefix, mọi bộ lọc bị bỏ qua). Dùng `qp`/`listQuery`.
+- Bản đồ web: `components/map/BaseMap.tsx` (nền theo cấu hình, tự chuyển nền dự phòng khi >30% tile lỗi trong 10 s), `GeometryEditor.tsx` (terra-draw; tọa độ làm tròn 7 chữ số). MapLibre v6 cần `lib/maplibre.ts` (setWorkerUrl). Thêm layer sau khi dữ liệu về qua `whenStyleReady`. `window.__baMap` = bản đồ mới nhất (cho E2E).
+- OSM tile có thể bị chặn ở một số mạng → nền dự phòng mặc định `esri-street`; Carto cần khóa.
+- Seed demo (`Seed/DemoSeeder.cs`) chỉ chạy khi chưa có tuyến/nhà; reset dev: `docker compose -f docker-compose.dev.yml down -v`.
+- Nhập tuyến OSM: `tools/osm-streets-import` → `POST /streets/import-geojson`.
 - Commit theo giai đoạn, push `origin main`.
