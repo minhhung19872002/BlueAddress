@@ -81,6 +81,9 @@ builder.Services.AddSwaggerGen(o =>
     o.CustomSchemaIds(t => t.FullName!.Replace("+", "."));
 });
 builder.Services.AddHealthChecks();
+// Cross-origin clients (Flutter web/PWA on another origin). Empty list = same-origin only (production behind nginx).
+var corsOrigins = cfg.GetSection("Cors:Origins").Get<string[]>() ?? [];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition")));
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -108,6 +111,7 @@ if (cfg.GetValue("Swagger:Enabled", true))
     app.UseSwaggerUI(o => { o.SwaggerEndpoint("/api/v1/swagger.json", "BlueAddress API v1"); o.RoutePrefix = "api/docs"; o.DocumentTitle = "BlueAddress API"; });
 }
 
+if (corsOrigins.Length > 0) app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

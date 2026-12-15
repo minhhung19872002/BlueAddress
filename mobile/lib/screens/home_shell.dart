@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/app_state.dart';
+import '../widgets/common.dart';
+import 'account_screen.dart';
+import 'dashboard_screen.dart';
+import 'map_screen.dart';
+import 'search_screen.dart';
+import 'sync_screen.dart';
+
+/// Bottom navigation; the network / pending badge is shown on every tab (DD-06).
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _tab = 0;
+  void go(int i) => setState(() => _tab = i);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final pages = [
+      DashboardScreen(onGo: go),
+      const MapScreen(),
+      const SearchScreen(),
+      const SyncScreen(embedded: true),
+      const AccountScreen(),
+    ];
+    const titles = ['Tổng quan', 'Bản đồ', 'Tra cứu hồ sơ', 'Đồng bộ', 'Tài khoản'];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(titles[_tab]),
+        actions: const [SyncBadge(), SizedBox(width: 4)],
+      ),
+      body: IndexedStack(index: _tab, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: go,
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Tổng quan'),
+          const NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Bản đồ'),
+          const NavigationDestination(icon: Icon(Icons.search), label: 'Tra cứu'),
+          NavigationDestination(
+            icon: ListenableBuilder(
+              listenable: s.sync,
+              builder: (_, _) => Badge(isLabelVisible: s.sync.pending + s.sync.failed > 0, label: Text('${s.sync.pending + s.sync.failed}'), child: const Icon(Icons.sync)),
+            ),
+            label: 'Đồng bộ',
+          ),
+          const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Tài khoản'),
+        ],
+      ),
+    );
+  }
+}
