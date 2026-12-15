@@ -29,6 +29,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimit:LoginPerMinute", "1000");
         builder.UseSetting("RateLimit:SubmitPerHour", "1000");
         builder.UseSetting("Routing:OsrmUrl", "http://127.0.0.1:9/");
+        // §17.5: pg_dump / pg_restore run inside the PostGIS test container.
+        builder.UseSetting("Backup:Dir", Path.Combine(Path.GetTempPath(), "ba-it-backups-" + Guid.NewGuid().ToString("N")));
+        builder.UseSetting("Backup:DockerContainer", _pg.Id);
     }
 
     public async Task InitializeAsync()

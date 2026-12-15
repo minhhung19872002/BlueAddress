@@ -16,6 +16,8 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
+builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
+SecurityGuard.ValidateSecrets(builder.Environment, cfg);
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
 
@@ -35,7 +37,9 @@ builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Co
 
 // QT-01: JWT access tokens (15 minutes)
 var jwt = cfg.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, IntegrationAuthHandler>(IntegrationAuthHandler.SchemeName, null)
+    .AddJwtBearer(o =>
 {
     o.MapInboundClaims = false;
     o.TokenValidationParameters = new TokenValidationParameters
@@ -68,6 +72,10 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = cfg.GetValue("RateLimit:PublicPerMinute", 60), Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy("public-submit", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = cfg.GetValue("RateLimit:SubmitPerHour", 10), Window = TimeSpan.FromHours(1) }));
+    // §18: per API key (or IP before authentication)
+    o.AddPolicy("integration", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Request.Headers["X-Api-Key"].ToString().Split('.')[0] is { Length: > 0 } k ? "k:" + k : "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "x"),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = cfg.GetValue("RateLimit:IntegrationPerMinute", 600), Window = TimeSpan.FromMinutes(1) }));
 });
 
 builder.Services.AddEndpointsApiExplorer();
@@ -80,7 +88,8 @@ builder.Services.AddSwaggerGen(o =>
     if (File.Exists(xml)) o.IncludeXmlComments(xml);
     o.CustomSchemaIds(t => t.FullName!.Replace("+", "."));
 });
-builder.Services.AddHealthChecks();
+builder.Services.AddHttpClient();
+builder.Services.AddAppHealthChecks();
 // Cross-origin clients (Flutter web/PWA on another origin). Empty list = same-origin only (production behind nginx).
 var corsOrigins = cfg.GetSection("Cors:Origins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition")));
@@ -93,6 +102,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseMiddleware<IntegrationCallLogMiddleware>();
 app.UseExceptionHandler();
 app.Use(async (ctx, next) =>
 {
@@ -118,6 +128,8 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapGet("/health", () => Results.Ok(new { status = "ok", at = DateTime.UtcNow })).AllowAnonymous();
+// Readiness for docker/nginx: database, PostGIS, MinIO (status only, no details).
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
 app.UseJobs(cfg);
 
 if (cfg.GetValue("Database:MigrateOnStartup", true))
@@ -127,6 +139,12 @@ if (cfg.GetValue("Database:MigrateOnStartup", true))
     await db.Database.MigrateAsync();
     await BaseSeeder.SeedAsync(db);
     if (cfg.GetValue("Seed:Demo", false)) await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedIfEmptyAsync();
+    // §15 demo mode: snapshot the seeded state once so "Đặt lại dữ liệu demo" can restore it.
+    if (app.Environment.IsEnvironment("Demo"))
+    {
+        try { await scope.ServiceProvider.GetRequiredService<BackupService>().EnsureDemoBaselineAsync(CancellationToken.None); }
+        catch (Exception ex) { app.Logger.LogError(ex, "Demo baseline snapshot failed"); }
+    }
 }
 
 app.Run();

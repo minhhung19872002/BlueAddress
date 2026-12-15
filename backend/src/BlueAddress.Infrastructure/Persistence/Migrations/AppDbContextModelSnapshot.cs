@@ -295,6 +295,59 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                     b.ToTable("admin_units");
                 });
 
+            modelBuilder.Entity("BlueAddress.Domain.ApiCallLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ApiClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("api_client_id");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("ClientId")
+                        .HasColumnType("text")
+                        .HasColumnName("client_id");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("Ip")
+                        .HasColumnType("text")
+                        .HasColumnName("ip");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("path");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_api_call_logs");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_api_call_logs_at");
+
+                    b.HasIndex("ApiClientId", "At")
+                        .HasDatabaseName("ix_api_call_logs_api_client_id_at");
+
+                    b.ToTable("api_call_logs");
+                });
+
             modelBuilder.Entity("BlueAddress.Domain.ApiClient", b =>
                 {
                     b.Property<Guid>("Id")

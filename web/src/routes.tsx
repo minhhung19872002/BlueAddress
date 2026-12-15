@@ -44,4 +44,7 @@ export const routes: RouteDef[] = [
   { path: '/admin/roles', component: L(() => import('./pages/admin/RolesPage')), perms: ['system.roles.manage'] },
   { path: '/admin/audit', component: L(() => import('./pages/admin/AuditPage')), perms: ['system.audit.view'] },
   { path: '/admin/settings', component: L(() => import('./pages/admin/SettingsPage')), perms: ['system.settings.manage'] },
+  { path: '/admin/monitor', component: L(() => import('./pages/admin/MonitorPage')), perms: ['system.monitor.view'] },
+  { path: '/admin/backups', component: L(() => import('./pages/admin/BackupsPage')), perms: ['system.backup.manage'] },
+  { path: '/admin/api-clients', component: L(() => import('./pages/admin/ApiClientsPage')), perms: ['system.api_clients.manage'] },
 ]

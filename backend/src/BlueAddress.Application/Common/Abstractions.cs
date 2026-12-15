@@ -96,6 +96,8 @@ public interface IFileStorage
     Task<Stream> GetAsync(string key, CancellationToken ct = default);
     Task DeleteAsync(string key, CancellationToken ct = default);
     Task<bool> HealthAsync(CancellationToken ct = default);
+    /// <summary>All object keys under a prefix (backup mirror).</summary>
+    IAsyncEnumerable<string> ListAsync(string prefix = "", CancellationToken ct = default);
 }
 
 /// <summary>TB-01: persists notifications and pushes realtime (SignalR).</summary>

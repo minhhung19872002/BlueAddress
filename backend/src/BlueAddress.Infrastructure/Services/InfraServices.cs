@@ -61,6 +61,13 @@ public class MinioStorage(StorageOptions opt, ILogger<MinioStorage> log) : IFile
         try { await Ensure(ct); return true; }
         catch (Exception ex) { log.LogWarning(ex, "MinIO health failed"); _ensured = false; return false; }
     }
+
+    public async IAsyncEnumerable<string> ListAsync(string prefix = "", [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+    {
+        await Ensure(ct);
+        await foreach (var item in _c.ListObjectsEnumAsync(new ListObjectsArgs().WithBucket(opt.Bucket).WithPrefix(prefix).WithRecursive(true), ct))
+            if (!item.IsDir) yield return item.Key;
+    }
 }
 
 /// <summary>Filesystem storage used by tests and when MinIO is not configured.</summary>
@@ -71,6 +78,16 @@ public class LocalFileStorage(string root) : IFileStorage
     public Task<Stream> GetAsync(string key, CancellationToken ct = default) => File.Exists(P(key)) ? Task.FromResult<Stream>(File.OpenRead(P(key))) : throw new NotFoundException("Không tìm thấy tệp");
     public Task DeleteAsync(string key, CancellationToken ct = default) { if (File.Exists(P(key))) File.Delete(P(key)); return Task.CompletedTask; }
     public Task<bool> HealthAsync(CancellationToken ct = default) => Task.FromResult(true);
+    public async IAsyncEnumerable<string> ListAsync(string prefix = "", [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+    {
+        await Task.CompletedTask;
+        if (!Directory.Exists(root)) yield break;
+        foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            var key = Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/');
+            if (key.StartsWith(prefix, StringComparison.Ordinal)) yield return key;
+        }
+    }
 }
 
 /// <summary>SignalR hub for TB-01 notifications and dashboard refresh (BC-01).</summary>

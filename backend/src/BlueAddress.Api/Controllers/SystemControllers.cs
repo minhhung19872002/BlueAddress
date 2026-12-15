@@ -360,7 +360,7 @@ public class AuditController(AppDbContext db) : ControllerBase
 
 /// <summary>QT-08 / QT-09 Cấu hình hệ thống và bản đồ. Public subset for web, mobile and portal.</summary>
 [ApiController, Route("api/v1")]
-public class ConfigController(ISettingsService settings, IFileStorage storage) : ControllerBase
+public class ConfigController(ISettingsService settings, IFileStorage storage, IWebHostEnvironment env) : ControllerBase
 {
     /// <summary>Cấu hình công khai (tên đơn vị, logo, bản đồ) — mobile cache offline khi khởi động.</summary>
     [HttpGet("config/public"), AllowAnonymous]
@@ -374,6 +374,7 @@ public class ConfigController(ISettingsService settings, IFileStorage storage) :
             MapKey = client == "mobile" ? s.MobileMapKey : s.WebMapKey,
             s.StreetBasemap, s.SatelliteBasemap, s.FallbackBasemap, s.PoiEnabled, s.OfficeLocation, s.OfficeName,
             s.GpsAccuracyThresholdM, s.NearbyRadiusM, s.RequiredPhotoTypes, SubSuffixStyle = s.SubSuffixStyle.ToString(), s.NumberLockHours,
+            DemoMode = env.IsEnvironment("Demo"),
         };
     }
 

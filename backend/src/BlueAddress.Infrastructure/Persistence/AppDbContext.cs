@@ -87,6 +87,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<BackupJob> BackupJobs => Set<BackupJob>();
     public DbSet<ClientTelemetry> ClientTelemetry => Set<ClientTelemetry>();
     public DbSet<ApiClient> ApiClients => Set<ApiClient>();
+    public DbSet<ApiCallLog> ApiCallLogs => Set<ApiCallLog>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
     public DbSet<Counter> Counters => Set<Counter>();
 
@@ -184,6 +185,8 @@ public class AppDbContext : DbContext, IAppDbContext
         mb.Entity<Notification>().HasIndex(n => new { n.UserId, n.IsRead });
         mb.Entity<ApiClient>().HasIndex(a => a.ClientId).IsUnique();
         mb.Entity<ClientTelemetry>().HasIndex(a => a.At);
+        mb.Entity<ApiCallLog>().HasIndex(a => new { a.ApiClientId, a.At });
+        mb.Entity<ApiCallLog>().HasIndex(a => a.At);
 
         foreach (var et in mb.Model.GetEntityTypes())
         {

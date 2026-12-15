@@ -33,6 +33,8 @@ export interface PublicConfig {
   requiredPhotoTypes: string[]
   subSuffixStyle: string
   numberLockHours: number
+  /** §15 chế độ trình diễn (ASPNETCORE_ENVIRONMENT=Demo). */
+  demoMode?: boolean
 }
 
 export function usePublicConfig() {

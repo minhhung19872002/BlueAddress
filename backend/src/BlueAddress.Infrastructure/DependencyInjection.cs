@@ -51,6 +51,9 @@ public static class DependencyInjection
         services.AddScoped<DossierService>();
         services.AddScoped<FeedbackService>();
         services.AddScoped<PublicPortalService>();
+        services.AddScoped<BackupService>();
+        services.AddScoped<IntegrationService>();
+        services.AddScoped<MonitorService>();
         // HC ký số: (c) demo self-signed, (b) remote framework; (a) upload is handled by DossierService.
         services.AddScoped<IDigitalSignatureProvider, BlueAddress.Infrastructure.Signing.DemoSignatureProvider>();
         services.AddScoped<IDigitalSignatureProvider, BlueAddress.Infrastructure.Signing.RemoteSignatureProvider>();

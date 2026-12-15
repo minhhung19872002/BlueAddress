@@ -116,6 +116,19 @@ public class ApiClient : AuditableEntity
     public DateTime? LastUsedAt { get; set; }
 }
 
+/// <summary>§18: call log of the integration API (who, what, result, duration).</summary>
+public class ApiCallLog : Entity
+{
+    public DateTime At { get; set; }
+    public Guid? ApiClientId { get; set; }
+    public string? ClientId { get; set; }
+    public string Method { get; set; } = "";
+    public string Path { get; set; } = "";
+    public int Status { get; set; }
+    public int DurationMs { get; set; }
+    public string? Ip { get; set; }
+}
+
 /// <summary>DD-06 idempotency keys for offline sync.</summary>
 public class IdempotencyRecord
 {

@@ -1,14 +1,14 @@
 import React from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Switch, Tooltip, Typography, theme } from 'antd'
+import { App, Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Switch, Tooltip, Typography, theme } from 'antd'
 import {
   ApartmentOutlined, AuditOutlined, BarChartOutlined, BellOutlined, BulbOutlined, CloudServerOutlined, DashboardOutlined,
   DatabaseOutlined, EnvironmentOutlined, FileDoneOutlined, FileSearchOutlined, HomeOutlined, ImportOutlined, KeyOutlined,
   LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MessageOutlined, NodeIndexOutlined, NumberOutlined, ProfileOutlined,
   SafetyCertificateOutlined, SettingOutlined, TagsOutlined, TeamOutlined, ToolOutlined, UserOutlined, WarningOutlined,
-  ApiOutlined, CarryOutOutlined, CheckSquareOutlined, BranchesOutlined, SaveOutlined, UnorderedListOutlined,
+  ApiOutlined, CarryOutOutlined, CheckSquareOutlined, BranchesOutlined, SaveOutlined, UnorderedListOutlined, UndoOutlined,
 } from '@ant-design/icons'
-import { api } from '../api/client'
+import { api, errMsg } from '../api/client'
 import { useAuth, useUi } from '../stores/auth'
 import { usePublicConfig } from '../lib/meta'
 import NotificationBell from '../components/NotificationBell'
@@ -178,6 +178,7 @@ export default function AppLayout() {
             {cfg.data?.unitName ?? 'BlueAddress'}
           </Typography.Text>
           <Space size={mobile ? 4 : 12}>
+            {cfg.data?.demoMode && can('system.settings.manage') && <DemoResetButton compact={mobile} />}
             <Tooltip title={dark ? 'Chế độ sáng' : 'Chế độ tối'}>
               <Switch checked={dark} onChange={toggleDark} checkedChildren={<BulbOutlined />} unCheckedChildren={<BulbOutlined />} aria-label="Chế độ tối" />
             </Tooltip>
@@ -211,5 +212,34 @@ export default function AppLayout() {
         <BellOutlined style={{ display: 'none' }} />
       </Layout>
     </Layout>
+  )
+}
+
+/** §15 Chế độ trình diễn: khôi phục dữ liệu seed (< 30 giây). Chỉ hiện khi máy chủ chạy ASPNETCORE_ENVIRONMENT=Demo. */
+function DemoResetButton({ compact }: { compact?: boolean }) {
+  const { modal, message } = App.useApp()
+  const [busy, setBusy] = React.useState(false)
+  const reset = () =>
+    modal.confirm({
+      title: 'Đặt lại dữ liệu demo?',
+      content: 'Mọi thay đổi từ lúc khởi tạo sẽ mất; dữ liệu trở về trạng thái seed ban đầu.',
+      okText: 'Đặt lại', okButtonProps: { danger: true }, cancelText: 'Hủy',
+      onOk: async () => {
+        setBusy(true)
+        try {
+          const r = (await api.post<{ message: string }>('/demo/reset')).data
+          message.success(r.message)
+          setTimeout(() => window.location.assign('/'), 800)
+        } catch (e) {
+          message.error(errMsg(e))
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
+  return (
+    <Tooltip title="Đặt lại dữ liệu demo">
+      <Button danger size="small" icon={<UndoOutlined />} loading={busy} onClick={reset} data-testid="demo-reset">{compact ? null : 'Đặt lại demo'}</Button>
+    </Tooltip>
   )
 }

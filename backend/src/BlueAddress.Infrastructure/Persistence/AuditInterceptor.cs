@@ -21,7 +21,7 @@ public class AuditInterceptor(ICurrentUser user, Services.RuleCheckTrigger ruleC
 
     private static readonly HashSet<Type> Skip =
     [
-        typeof(AuditLog), typeof(Notification), typeof(RefreshToken), typeof(ClientTelemetry), typeof(IdempotencyRecord),
+        typeof(AuditLog), typeof(Notification), typeof(RefreshToken), typeof(ClientTelemetry), typeof(IdempotencyRecord), typeof(ApiCallLog),
         typeof(Counter), typeof(HouseChangeLog), typeof(HouseReviewEvent), typeof(HouseAddressHistory), typeof(HouseLocationHistory),
         typeof(FieldTaskEvent), typeof(HousePlateEvent), typeof(RuleWarning), typeof(BackupJob), typeof(NumberingPlanItem),
     ];

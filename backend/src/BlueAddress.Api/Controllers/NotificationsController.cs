@@ -94,7 +94,7 @@ public class TelemetryController(AppDbContext db, ICurrentUser me) : ControllerB
     {
         var now = DateTime.UtcNow;
         foreach (var i in items.Take(50))
-            db.ClientTelemetry.Add(new ClientTelemetry { At = now, Kind = i.Kind is "error" or "mapload" or "tilefail" ? i.Kind : "other", Message = i.Message is { Length: > 1000 } ? i.Message[..1000] : i.Message,
+            db.ClientTelemetry.Add(new ClientTelemetry { At = now, Kind = i.Kind switch { "error" => "error", "mapload" or "map_load" => "mapload", "tilefail" or "map_fallback" => "tilefail", _ => "other" }, Message = i.Message is { Length: > 1000 } ? i.Message[..1000] : i.Message,
                 ValueMs = i.ValueMs, Url = i.Url, UserAgent = Request.Headers.UserAgent.ToString() is { Length: > 300 } ua ? ua[..300] : Request.Headers.UserAgent.ToString(), UserId = me.UserId });
         await db.SaveChangesAsync(ct);
         return NoContent();

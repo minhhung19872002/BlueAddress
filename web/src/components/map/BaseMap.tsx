@@ -113,7 +113,7 @@ export function BaseMap({ center, zoom = 15, height = 480, onStyleReady, onMapCr
     mapRef.current = map
     ;(window as unknown as { __baMap?: MlMap }).__baMap = map // exposed for E2E tests
     onMapCreated?.(map)
-    map.once('load', () => track('map_load', 'web', Math.round(performance.now() - t0)))
+    map.once('load', () => track('mapload', 'web', Math.round(performance.now() - t0)))
     map.on('style.load', () => readyCb.current?.(map))
     const resize = new ResizeObserver(() => map.resize())
     resize.observe(ref.current)
@@ -152,7 +152,7 @@ export function BaseMap({ center, zoom = 15, height = 480, onStyleReady, onMapCr
       const total = ok + fail
       if (!fellBack.current && Date.now() - start < 10_000 && total >= 6 && fail / total > 0.3) {
         fellBack.current = true
-        track('map_fallback', `${basemapKey} → ${cfg?.fallbackBasemap ?? 'esri-street'} (${fail}/${total})`)
+        track('tilefail', `${basemapKey} → ${cfg?.fallbackBasemap ?? 'esri-street'} (${fail}/${total})`)
         message.warning('Nền bản đồ chính tải lỗi, đã tự chuyển sang nền dự phòng')
         setFallback(true)
       }
