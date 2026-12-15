@@ -54,8 +54,21 @@ public class ImportBatch : Entity
     public int ImportedRows { get; set; }
     public int ErrorRows { get; set; }
     public string? ErrorFileKey { get; set; }
-    public string Status { get; set; } = "Imported";
+    /// <summary>Uploaded → Validated → Imported → Undone.</summary>
+    public string Status { get; set; } = "Uploaded";
     public DateTime? UndoneAt { get; set; }
+    public Guid? UndoneBy { get; set; }
+    public string? UndoReason { get; set; }
+    public string? ImportedByName { get; set; }
+    public string? SheetName { get; set; }
+    /// <summary>Parsed rows staged in object storage (JSON) so validation can be re-run with another mapping.</summary>
+    public string? RowsKey { get; set; }
+    public string? ColumnsJson { get; set; }
+    public string? MappingJson { get; set; }
+    public string? OptionsJson { get; set; }
+    public int WarningRows { get; set; }
+    public int SkippedRows { get; set; }
+    public DateTime? ImportedAt { get; set; }
 }
 
 /// <summary>DM-06 saved column mapping templates.</summary>

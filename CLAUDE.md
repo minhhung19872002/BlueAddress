@@ -32,4 +32,6 @@ Tài khoản demo: xem `docs/TAI_KHOAN_DEMO.md` (mật khẩu chung `BlueAddress
 - OSM tile có thể bị chặn ở một số mạng → nền dự phòng mặc định `esri-street`; Carto cần khóa.
 - Seed demo (`Seed/DemoSeeder.cs`) chỉ chạy khi chưa có tuyến/nhà; reset dev: `docker compose -f docker-compose.dev.yml down -v`.
 - Nhập tuyến OSM: `tools/osm-streets-import` → `POST /streets/import-geojson`.
+- DM-06 nhập dữ liệu: `Infrastructure/Import` (`TabularReader` xlsx/csv/geojson, tự nhận dòng tiêu đề; `ImportService` ghép cột tự động theo từ đồng nghĩa không dấu, kiểm tra, nhập, tệp lỗi, hoàn tác lô). Tên đường lạ lưu `RawStreetName` → DM-03 `/street-reconcile` gán tuyến + lưu alias.
+- §9 kiểm tra quy tắc: `Services/RuleCheckService` (Hangfire `rule-check` 01:00 giờ VN + `POST /warnings/run`); fingerprint ổn định, tự đóng khi hết vi phạm, cờ `House.HasRuleWarning`.
 - Commit theo giai đoạn, push `origin main`.

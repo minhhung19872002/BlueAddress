@@ -138,3 +138,28 @@ public class VnTextTests
         VnText.MaskPhone("0912345678").Should().EndWith("678").And.Contain("*");
     }
 }
+
+public class TabularReaderTests
+{
+    [Fact]
+    public void DM06_Csv_skips_title_rows_and_detects_semicolon()
+    {
+        var csv = "DANH SÁCH HỘ DÂN KHU PHỐ 3\nSTT;Khu phố;Tên đường;Số nhà\n1;KP3;Hùng Vương;901\n2;KP3;\"Trần Hưng Đạo; nhánh\";5\n";
+        var d = BlueAddress.Infrastructure.Import.TabularReader.Read("x.csv", System.Text.Encoding.UTF8.GetBytes(csv));
+        Assert.Equal(["STT", "Khu phố", "Tên đường", "Số nhà"], d.Columns);
+        Assert.Equal(2, d.Rows.Count);
+        Assert.Equal("Trần Hưng Đạo; nhánh", d.Rows[1]["Tên đường"]);
+    }
+
+    [Fact]
+    public void DM06_Automap_vietnamese_headers()
+    {
+        var m = BlueAddress.Infrastructure.Import.ImportService.AutoMap(["STT", "Khu phố", "Tên đường", "Số nhà", "Họ và tên chủ hộ", "Số CCCD", "SĐT", "Vĩ độ", "Kinh độ"]);
+        Assert.Equal("Tên đường", m["street"]);
+        Assert.Equal("Số nhà", m["currentNumber"]);
+        Assert.Equal("Số CCCD", m["ownerIdNumber"]);
+        Assert.Equal("SĐT", m["ownerPhone"]);
+        Assert.Equal("Vĩ độ", m["lat"]);
+        Assert.Equal("Kinh độ", m["lng"]);
+    }
+}

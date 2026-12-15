@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<INotifier, Notifier>();
         services.AddScoped<Seed.DemoSeeder>();
         services.AddScoped<PhotoService>();
+        services.AddScoped<Import.ImportService>();
+        services.AddScoped<RuleCheckService>();
         services.AddSingleton<INotificationChannel, LogNotificationChannel>();
         services.AddHttpClient<IRoutingProvider, OsrmRoutingProvider>(c =>
         {

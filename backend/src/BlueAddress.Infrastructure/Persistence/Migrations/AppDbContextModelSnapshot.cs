@@ -2002,6 +2002,10 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("ColumnsJson")
+                        .HasColumnType("text")
+                        .HasColumnName("columns_json");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2019,9 +2023,17 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("file_name");
 
+                    b.Property<DateTime?>("ImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at");
+
                     b.Property<Guid?>("ImportedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("imported_by");
+
+                    b.Property<string>("ImportedByName")
+                        .HasColumnType("text")
+                        .HasColumnName("imported_by_name");
 
                     b.Property<int>("ImportedRows")
                         .HasColumnType("integer")
@@ -2032,6 +2044,26 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("kind");
 
+                    b.Property<string>("MappingJson")
+                        .HasColumnType("text")
+                        .HasColumnName("mapping_json");
+
+                    b.Property<string>("OptionsJson")
+                        .HasColumnType("text")
+                        .HasColumnName("options_json");
+
+                    b.Property<string>("RowsKey")
+                        .HasColumnType("text")
+                        .HasColumnName("rows_key");
+
+                    b.Property<string>("SheetName")
+                        .HasColumnType("text")
+                        .HasColumnName("sheet_name");
+
+                    b.Property<int>("SkippedRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_rows");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")
@@ -2041,9 +2073,21 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("total_rows");
 
+                    b.Property<string>("UndoReason")
+                        .HasColumnType("text")
+                        .HasColumnName("undo_reason");
+
                     b.Property<DateTime?>("UndoneAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("undone_at");
+
+                    b.Property<Guid?>("UndoneBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undone_by");
+
+                    b.Property<int>("WarningRows")
+                        .HasColumnType("integer")
+                        .HasColumnName("warning_rows");
 
                     b.HasKey("Id")
                         .HasName("pk_import_batches");

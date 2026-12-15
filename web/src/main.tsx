@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { App as AntApp, ConfigProvider, theme } from 'antd'
+import { App as AntApp, ConfigProvider, Empty, theme } from 'antd'
 import viVN from 'antd/locale/vi_VN'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './index.css'
@@ -24,6 +24,8 @@ function Root() {
   return (
     <ConfigProvider
       locale={viVN}
+      // antd vi_VN has no Empty text → would show "No data"
+      renderEmpty={() => <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có dữ liệu" />}
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: { colorPrimary: '#0b5cab', borderRadius: 6, fontFamily: "'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" },
