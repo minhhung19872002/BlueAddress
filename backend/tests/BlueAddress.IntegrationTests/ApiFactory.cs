@@ -43,6 +43,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _pg.DisposeAsync();
     }
 
+    public async Task ExecSqlAsync(string sql)
+    {
+        await using var conn = new Npgsql.NpgsqlConnection(_pg.GetConnectionString());
+        await conn.OpenAsync();
+        await using var cmd = new Npgsql.NpgsqlCommand(sql, conn);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
     public async Task<HttpClient> LoginAsync(string username, string password = Password)
     {
         var c = CreateClient();

@@ -14,6 +14,9 @@ namespace BlueAddress.Infrastructure.Persistence;
 /// </summary>
 public class AuditInterceptor(ICurrentUser user) : SaveChangesInterceptor
 {
+    /// <summary>Bulk seed / import undo may suppress per-row audit entries (a summary entry is written instead).</summary>
+    public static readonly AsyncLocal<bool> Suppress = new();
+
     public static readonly JsonSerializerOptions JsonOpts = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private static readonly HashSet<Type> Skip =
@@ -72,7 +75,7 @@ public class AuditInterceptor(ICurrentUser user) : SaveChangesInterceptor
             }
 
             var type = entry.Entity.GetType();
-            if (Skip.Contains(type)) continue;
+            if (Suppress.Value || Skip.Contains(type)) continue;
 
             string action;
             Dictionary<string, object?>? before = null, after = null;

@@ -36,7 +36,7 @@ public readonly partial record struct HouseNumber(int Main, string? Suffix)
         }
     }
 
-    [GeneratedRegex(@"^(\d{1,6})\s*([A-Z]|/\s*\d{1,3})?$")] private static partial Regex Pattern();
+    [GeneratedRegex(@"^(?:SỐ\s*|SO\s*|SN\s*|NO\.?\s*)?(\d{1,6})\s*([A-Z]|/\s*\d{1,3})?$")] private static partial Regex Pattern();
 }
 
 public static class ParityRules

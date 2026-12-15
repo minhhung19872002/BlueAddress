@@ -1333,6 +1333,10 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("number_editable_until");
 
+                    b.Property<bool>("NumberNeedsReconfirm")
+                        .HasColumnType("boolean")
+                        .HasColumnName("number_needs_reconfirm");
+
                     b.Property<string>("NumberStatus")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1445,6 +1449,14 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                     b.Property<string>("SubSuffix")
                         .HasColumnType("text")
                         .HasColumnName("sub_suffix");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<Guid?>("SubmittedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submitted_by");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")

@@ -23,12 +23,12 @@ public class NotificationsController(AppDbContext db, ICurrentUser me) : Control
     }
 
     [HttpGet]
-    public async Task<PagedResult<Notification>> List([FromQuery] PageQuery q, [FromQuery] DateTime? since, CancellationToken ct)
+    public async Task<PagedResult<Notification>> List([FromQuery] PageQuery qp, [FromQuery] DateTime? since, CancellationToken ct)
     {
         var uid = me.RequireUserId();
         var s = db.Notifications.AsNoTracking().Where(n => n.UserId == uid);
         if (since is not null) s = s.Where(n => n.CreatedAt > since.Value.ToUniversalTime());
-        return await s.OrderByDescending(n => n.CreatedAt).ToPagedAsync(q, ct);
+        return await s.OrderByDescending(n => n.CreatedAt).ToPagedAsync(qp, ct);
     }
 
     [HttpPost("{id:guid}/read")]

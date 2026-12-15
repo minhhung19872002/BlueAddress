@@ -66,6 +66,11 @@ public class House : AuditableEntity
 
     // Workflow
     public ReviewStage ReviewStage { get; set; } = ReviewStage.Proposed;
+    /// <summary>Set when the record is sent for checking (tình huống 4) — "chờ kiểm tra".</summary>
+    public DateTime? SubmittedAt { get; set; }
+    public Guid? SubmittedBy { get; set; }
+    /// <summary>Offline-suggested number that must be confirmed again (DD-05).</summary>
+    public bool NumberNeedsReconfirm { get; set; }
     public Guid? StatusId { get; set; }
     public RecordStatus? Status { get; set; }
     public bool NeedsResurvey { get; set; }

@@ -48,23 +48,23 @@ public class UsersController(AppDbContext db, ICurrentUser me) : ControllerBase
     }
 
     [HttpGet, HasPermission(Perms.UsersView, Perms.UsersManage, Perms.SurveyTaskAssign, Perms.DossierAssign)]
-    public async Task<PagedResult<object>> List([FromQuery] UserQuery q, CancellationToken ct)
+    public async Task<PagedResult<object>> List([FromQuery] UserQuery qp, CancellationToken ct)
     {
-        var s = Filter(q).SortBy(q.Sort, q.Desc, nameof(Domain.User.Username), nameof(Domain.User.Username), nameof(Domain.User.FullName), nameof(Domain.User.LastLoginAt), nameof(Domain.User.CreatedAt));
+        var s = Filter(qp).SortBy(qp.Sort, qp.Desc, nameof(Domain.User.Username), nameof(Domain.User.Username), nameof(Domain.User.FullName), nameof(Domain.User.LastLoginAt), nameof(Domain.User.CreatedAt));
         var total = await s.CountAsync(ct);
-        var items = await s.Skip(q.Skip).Take(q.Size).Select(u => new
+        var items = await s.Skip(qp.Skip).Take(qp.Size).Select(u => new
         {
             u.Id, u.Username, u.FullName, u.Email, u.Phone, AccountLevel = u.AccountLevel.ToString(), u.AdminUnitId, AdminUnit = u.AdminUnit!.Name,
             u.DepartmentId, Department = u.Department!.Name, u.IsLocked, u.LockReason, u.LastLoginAt, u.LockoutEnd, u.MustChangePassword,
             Roles = u.UserRoles.Select(r => new { r.RoleId, r.Role!.Name, r.Role.Code }),
         }).ToListAsync(ct);
-        return new PagedResult<object>(items, total, q.Page, q.Size);
+        return new PagedResult<object>(items, total, qp.Page, qp.Size);
     }
 
     [HttpGet("export"), HasPermission(Perms.UsersView)]
-    public async Task<IActionResult> Export([FromQuery] UserQuery q, CancellationToken ct)
+    public async Task<IActionResult> Export([FromQuery] UserQuery qp, CancellationToken ct)
     {
-        var rows = await Filter(q).OrderBy(u => u.Username).Select(u => new UserRow(u.Username, u.FullName, u.Email, u.Phone, u.AccountLevel, u.AdminUnit!.Name, u.Department!.Name, u.IsLocked, u.UserRoles.Select(r => r.Role!.Name).ToList())).ToListAsync(ct);
+        var rows = await Filter(qp).OrderBy(u => u.Username).Select(u => new UserRow(u.Username, u.FullName, u.Email, u.Phone, u.AccountLevel, u.AdminUnit!.Name, u.Department!.Name, u.IsLocked, u.UserRoles.Select(r => r.Role!.Name).ToList())).ToListAsync(ct);
         var bytes = ExcelExport.Build("NguoiDung", "DANH SÁCH NGƯỜI DÙNG", new ExcelColumn<UserRow>[]
         {
             new("username", "Tên đăng nhập", r => r.Username), new("name", "Họ tên", r => r.FullName, 26), new("email", "Email", r => r.Email, 24),
@@ -338,16 +338,16 @@ public class AuditController(AppDbContext db) : ControllerBase
     }
 
     [HttpGet, HasPermission(Perms.AuditView)]
-    public async Task<PagedResult<AuditLog>> List([FromQuery] AuditQuery q, CancellationToken ct)
-        => await Filter(q).OrderByDescending(a => a.At).ToPagedAsync(q, ct);
+    public async Task<PagedResult<AuditLog>> List([FromQuery] AuditQuery qp, CancellationToken ct)
+        => await Filter(qp).OrderByDescending(a => a.At).ToPagedAsync(qp, ct);
 
     [HttpGet("entity-types"), HasPermission(Perms.AuditView)]
     public async Task<object> EntityTypes(CancellationToken ct) => await db.AuditLogs.Select(a => a.EntityType).Distinct().OrderBy(x => x).ToListAsync(ct);
 
     [HttpGet("export"), HasPermission(Perms.AuditView)]
-    public async Task<IActionResult> Export([FromQuery] AuditQuery q, CancellationToken ct)
+    public async Task<IActionResult> Export([FromQuery] AuditQuery qp, CancellationToken ct)
     {
-        var rows = await Filter(q).OrderByDescending(a => a.At).Take(50000).ToListAsync(ct);
+        var rows = await Filter(qp).OrderByDescending(a => a.At).Take(50000).ToListAsync(ct);
         var bytes = ExcelExport.Build("NhatKy", "NHẬT KÝ HỆ THỐNG", new ExcelColumn<AuditLog>[]
         {
             new("at", "Thời điểm", a => a.At), new("user", "Người dùng", a => a.Username), new("ip", "Địa chỉ IP", a => a.Ip),
