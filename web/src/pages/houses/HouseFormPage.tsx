@@ -197,6 +197,13 @@ export default function HouseFormPage() {
       else message.success(id ? 'Đã cập nhật hồ sơ' : `Đã lập hồ sơ ${r.data.houseCode}`)
       if (andSubmit) await api.post('/houses/review', { ids: [r.data.id], action: 'Submit' })
       qc.invalidateQueries({ queryKey: ['houses'] })
+      // HC-03: house created from an administrative dossier → link it and go back to the dossier.
+      const dossierId = sp.get('dossierId')
+      if (!id && dossierId) {
+        await api.post(`/dossiers/${dossierId}/link-house`, { houseId: r.data.id })
+        nav(`/dossiers/${dossierId}`)
+        return
+      }
       nav(`/houses/${r.data.id}`)
     } catch (e) {
       const code = errCode(e)

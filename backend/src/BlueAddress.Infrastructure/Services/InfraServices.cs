@@ -114,7 +114,8 @@ public class LogNotificationChannel(ILogger<LogNotificationChannel> log) : INoti
 {
     public Task SendAsync(string to, string subject, string body, CancellationToken ct = default)
     {
-        log.LogInformation("[NotificationChannel] to={To} subject={Subject} body={Body}", to, subject, body);
+        // Recipient is PII (phone / email): never log it in clear.
+        log.LogInformation("[NotificationChannel] to={To} subject={Subject} body={Body}", to.Contains('@') ? "***" + to[to.IndexOf('@')..] : VnText.MaskPhone(to), subject, body);
         return Task.CompletedTask;
     }
 }

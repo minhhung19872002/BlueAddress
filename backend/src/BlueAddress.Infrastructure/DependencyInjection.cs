@@ -48,6 +48,13 @@ public static class DependencyInjection
         services.AddScoped<ReportService>();
         services.AddScoped<MapService>();
         services.AddScoped<DeadlineReminderJob>();
+        services.AddScoped<DossierService>();
+        services.AddScoped<FeedbackService>();
+        services.AddScoped<PublicPortalService>();
+        // HC ký số: (c) demo self-signed, (b) remote framework; (a) upload is handled by DossierService.
+        services.AddScoped<IDigitalSignatureProvider, BlueAddress.Infrastructure.Signing.DemoSignatureProvider>();
+        services.AddScoped<IDigitalSignatureProvider, BlueAddress.Infrastructure.Signing.RemoteSignatureProvider>();
+        services.AddHttpClient("remote-sign", c => c.Timeout = TimeSpan.FromSeconds(60));
         services.AddSingleton<RuleCheckTrigger>();
         services.AddHostedService<RuleCheckWorker>();
         services.AddSingleton<INotificationChannel, LogNotificationChannel>();

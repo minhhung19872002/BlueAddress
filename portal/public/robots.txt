@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /tra-cuu/q/
+Disallow: /tra-cuu/tra-cuu-ket-qua

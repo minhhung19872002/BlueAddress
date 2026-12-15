@@ -43,9 +43,16 @@ public class AppSettings
     };
     // Certificate template (HC)
     public string CertTitle { get; set; } = "GIẤY CHỨNG NHẬN SỐ NHÀ";
-    public string CertIssuer { get; set; } = "ỦY BAN NHÂN DÂN PHƯỜNG TÂN AN";
+    /// <summary>Issuing body, one line per row of the header (e.g. "ỦY BAN NHÂN DÂN\nPHƯỜNG TÂN AN").</summary>
+    public string CertIssuer { get; set; } = "ỦY BAN NHÂN DÂN\nPHƯỜNG TÂN AN";
     public string CertSignerTitle { get; set; } = "TM. ỦY BAN NHÂN DÂN\nCHỦ TỊCH";
     public string CertSignerName { get; set; } = "";
+    /// <summary>Legal basis lines printed on the certificate (TT 08/2024/TT-BXD annex layout); one per line.</summary>
+    public string CertLegalBasis { get; set; } = "Căn cứ Thông tư số 08/2024/TT-BXD ngày 09 tháng 8 năm 2024 của Bộ trưởng Bộ Xây dựng hướng dẫn đánh số và gắn biển số nhà, công trình xây dựng (được sửa đổi, bổ sung bởi Thông tư số 09/2025/TT-BXD);\nXét đề nghị của người có tên dưới đây và kết quả thẩm định của cơ quan chuyên môn,";
+    /// <summary>Certificate number suffix, e.g. "12/GCN-SN".</summary>
+    public string CertNumberSuffix { get; set; } = "GCN-SN";
+    /// <summary>Signature provider used by the "Ký số" button: demo | remote.</summary>
+    public string SignatureProvider { get; set; } = "demo";
     public double[] QrLabelSizeMm { get; set; } = [50, 30];
 }
 

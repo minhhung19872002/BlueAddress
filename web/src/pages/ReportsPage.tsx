@@ -79,7 +79,7 @@ function ReportChart({ t, height = 320 }: { t: ReportTable; height?: number }) {
   }
   const many = data.length > 8
   return (
-    <div style={{ height }}>
+    <div style={{ height: many ? height + 60 : height }}>
       <ResponsiveContainer>
         {c.type === 'line' ? (
           <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
@@ -95,10 +95,10 @@ function ReportChart({ t, height = 320 }: { t: ReportTable; height?: number }) {
         ) : (
           <BarChart data={data.slice(0, 40)} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={token.colorBorderSecondary} />
-            <XAxis dataKey="x" tick={axis} interval={0} angle={many ? -35 : 0} textAnchor={many ? 'end' : 'middle'} height={many ? 80 : 30} />
+            <XAxis dataKey="x" tick={axis} interval={0} angle={many ? -35 : 0} textAnchor={many ? 'end' : 'middle'} height={many ? 120 : 30} />
             <YAxis tick={axis} />
             <Tooltip {...tip} cursor={{ fill: token.colorFillTertiary }} />
-            <Legend />
+            <Legend verticalAlign="top" />
             {c.series.map((i, n) => (
               <Bar key={i} dataKey={t.columns[i].key} name={t.columns[i].title} fill={PALETTE[n % PALETTE.length]} stackId={c.stacked ? 's' : undefined} radius={c.stacked ? 0 : [3, 3, 0, 0]} />
             ))}

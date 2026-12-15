@@ -19,3 +19,7 @@ cần UBND Phường Tân An / Sở Xây dựng xác nhận.
 | 12 | TC-02 | Tiến độ nhiệm vụ gắn biển tính thế nào? | Biển được xác nhận (đã gắn / chưa gắn được) sau khi nhà vào nhiệm vụ; kết quả "chưa gắn được" từ đợt trước không tính | (logic) |
 | 13 | BS-02 | Xác nhận "Đã gắn" có bắt buộc ảnh hiện trường? | Không chặn; nghiệm thu báo "Thiếu ảnh hiện trường gắn biển" | (cảnh báo kiểm soát chất lượng KS-04) |
 | 14 | KS-05 | Kế hoạch ngày tính theo ngày làm việc nào? | Nút "Chia đều" bỏ Chủ nhật; có thể sửa tay từng ngày, theo khu phố / cán bộ | Đợt → Kế hoạch theo ngày |
+| 15 | HC-01 | Ngày hẹn trả tính ngày nghỉ lễ thế nào? | Chỉ bỏ Thứ Bảy, Chủ nhật; chưa có danh mục ngày lễ — cần bổ sung danh mục nghỉ lễ theo quyết định hằng năm | `HcDueWorkingDays`, `DossierService.AddWorkingDays` |
+| 16 | HC-05 | Mẫu Giấy chứng nhận số nhà theo mẫu nào? | Bố cục theo TT 08/2024/TT-BXD; căn cứ pháp lý, cơ quan cấp, hậu tố số GCN là tham số | `CertLegalBasis`, `CertIssuer`, `CertNumberSuffix` |
+| 17 | HC-05 | Ký số dùng dịch vụ nào (VNPT SmartCA, Viettel MySign, USB token)? | Bản demo dùng chứng thư tự tạo; có bộ chuyển đổi ký từ xa `POST {Url}/sign-hash` → CMS, và tải lên bản PDF đã ký bằng phần mềm ký ngoài | `SignatureProvider`, `Signing:Remote:*` |
+| 18 | CK-02 | Phản ánh công khai có cần đăng nhập/OTP? | Không; chống spam bằng mã kiểm tra + honeypot + giới hạn 10 lần/giờ/IP; SĐT/email chỉ để báo kết quả, được mã hóa | Rate limit `public-submit` |

@@ -170,6 +170,12 @@ public class AdminDossier : AuditableEntity
     public string? CertificatePdfKey { get; set; }
     public string? SignedPdfKey { get; set; }
     public Guid? CurrentAssigneeId { get; set; }
+    /// <summary>Survey task created from the "Khảo sát" step (HC-02 → mobile).</summary>
+    public Guid? SurveyTaskId { get; set; }
+    public string? CertificateNo { get; set; }
+    public DateTime? SignedAt { get; set; }
+    public string? SignedBy { get; set; }
+    public string? SignatureProvider { get; set; }
     public List<DossierStepRecord> Steps { get; set; } = [];
 }
 

@@ -510,7 +510,7 @@ export default function MapPage() {
               </div>
             )}
           </BaseMap>
-          <Button size="small" style={{ position: 'absolute', top: 10, left: 10, zIndex: 3 }} icon={panel ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />} onClick={() => { setPanel(!panel); setTimeout(() => mapRef.current?.resize(), 50) }}>
+          <Button size="small" style={{ position: 'absolute', bottom: 34, left: 10, zIndex: 3 }} icon={panel ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />} onClick={() => { setPanel(!panel); setTimeout(() => mapRef.current?.resize(), 50) }}>
             {panel ? 'Ẩn bảng' : 'Hiện bảng'}
           </Button>
         </div>

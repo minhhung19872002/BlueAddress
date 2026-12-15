@@ -146,3 +146,7 @@ body {
 }
 
 .ba-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #bbb; margin-right: 4px; vertical-align: middle; }
+
+/* HC tiêu chí 21: hồ sơ sắp đến hạn / trễ hạn */
+.ba-due-soon > td { background: rgba(250, 140, 22, 0.08) !important; }
+.ba-due-overdue > td { background: rgba(245, 34, 45, 0.09) !important; }

@@ -51,6 +51,10 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("applicant_phone_enc");
 
+                    b.Property<string>("CertificateNo")
+                        .HasColumnType("text")
+                        .HasColumnName("certificate_no");
+
                     b.Property<string>("CertificatePdfKey")
                         .HasColumnType("text")
                         .HasColumnName("certificate_pdf_key");
@@ -134,6 +138,18 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("result");
 
+                    b.Property<string>("SignatureProvider")
+                        .HasColumnType("text")
+                        .HasColumnName("signature_provider");
+
+                    b.Property<DateTime?>("SignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("signed_at");
+
+                    b.Property<string>("SignedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("signed_by");
+
                     b.Property<string>("SignedPdfKey")
                         .HasColumnType("text")
                         .HasColumnName("signed_pdf_key");
@@ -143,6 +159,10 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("status");
+
+                    b.Property<Guid?>("SurveyTaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_task_id");
 
                     b.Property<string>("TrackingCode")
                         .IsRequired()
