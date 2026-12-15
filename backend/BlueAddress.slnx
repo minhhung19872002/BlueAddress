@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BlueAddress.Api/BlueAddress.Api.csproj" />
+    <Project Path="src/BlueAddress.Application/BlueAddress.Application.csproj" />
+    <Project Path="src/BlueAddress.Domain/BlueAddress.Domain.csproj" />
+    <Project Path="src/BlueAddress.Infrastructure/BlueAddress.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BlueAddress.IntegrationTests/BlueAddress.IntegrationTests.csproj" />
+    <Project Path="tests/BlueAddress.UnitTests/BlueAddress.UnitTests.csproj" />
+  </Folder>
+</Solution>
