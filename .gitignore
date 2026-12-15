@@ -19,3 +19,5 @@ mobile/android/.gradle/
 backups/
 osrm-data/
 *.osm.pbf
+deploy/certs/
+osrm-data/

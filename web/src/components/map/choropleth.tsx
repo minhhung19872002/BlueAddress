@@ -5,10 +5,10 @@ import { setGeoJson } from './BaseMap'
 
 export interface HamletStat {
   id?: string; name: string; houses: number; households: number; surveyed: number; numbered: number; plateTarget: number; plateInstalled: number
-  surveyedPct: number; numberedPct: number; platedPct: number
+  surveyedPct: number; numberedPct: number; platedPct: number; approved?: number; approvedPct?: number
 }
-export type ChoroMetric = 'numberedPct' | 'surveyedPct' | 'platedPct'
-export const METRIC_LABEL: Record<ChoroMetric, string> = { numberedPct: '% đã đánh số', surveyedPct: '% đã khảo sát', platedPct: '% đã gắn biển' }
+export type ChoroMetric = 'numberedPct' | 'surveyedPct' | 'platedPct' | 'approvedPct'
+export const METRIC_LABEL: Record<ChoroMetric, string> = { numberedPct: '% đã đánh số', surveyedPct: '% đã khảo sát', platedPct: '% đã gắn biển', approvedPct: '% đã phê duyệt' }
 
 /** Sequential steps (light → dark blue); each step = 20 percentage points. */
 export const STEPS: { min: number; color: string; label: string }[] = [
@@ -27,7 +27,7 @@ export function drawChoropleth(map: MlMap, bounds: FeatureCollection, stats: Ham
     type: 'FeatureCollection',
     features: bounds.features.map((f) => {
       const s = byId.get(String(f.properties?.id))
-      const pct = s ? s[metric] : 0
+      const pct = (s ? s[metric] : 0) ?? 0
       return { ...f, properties: { ...f.properties, pct, color: stepColor(pct), label: `${f.properties?.name}\n${pct.toLocaleString('vi-VN')}%` } }
     }),
   }

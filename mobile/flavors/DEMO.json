@@ -1,0 +1,10 @@
+{
+  "code": "DEMO",
+  "flavor": "demo",
+  "applicationId": "vn.bluestar.blueaddress.demo",
+  "appName": "BlueAddress Hiện trường",
+  "unitName": "Đơn vị trình diễn",
+  "apiUrl": "http://10.0.2.2:5080",
+  "logo": "",
+  "themeColor": "#0B5CAB"
+}

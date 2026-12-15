@@ -60,6 +60,9 @@ export default function MapPage() {
   const [visible, setVisible] = React.useState<HouseProps[]>([])
   const [pick, setPickState] = React.useState<Pick>('none')
   const pickRef = React.useRef<Pick>('none')
+  const housePopupRef = React.useRef<((p: Record<string, unknown>, lng: number, lat: number) => void) | null>(null)
+  const focusShown = React.useRef(false)
+  const pendingFocus = React.useRef<{ p: Record<string, unknown>; lng: number; lat: number } | null>(null)
   const setPick = (p: Pick) => { pickRef.current = p; setPickState(p); if (mapRef.current) mapRef.current.getCanvas().style.cursor = p === 'none' ? '' : 'crosshair' }
   const [near, setNear] = React.useState<{ lng: number; lat: number; radius: number; items?: Nearby[]; loading?: boolean } | null>(null)
   const [radius, setRadius] = React.useState(500)
@@ -230,7 +233,17 @@ export default function MapPage() {
         const focus = sp.get('focus')
         if (map && focus) {
           const f = r.data.features.find((x) => x.properties?.id === focus)
-          if (f) map.jumpTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: 19 })
+          if (f) {
+            const [lng, lat] = (f.geometry as Point).coordinates
+            map.jumpTo({ center: [lng, lat], zoom: 19 })
+            if (!focusShown.current) {
+              focusShown.current = true
+              const props = f.properties as Record<string, unknown>
+              // Map handlers may not be registered yet (data can arrive first): open when they are.
+              if (housePopupRef.current) whenStyleReady(map, () => housePopupRef.current!(props, lng, lat))
+              else pendingFocus.current = { p: props, lng, lat }
+            }
+          }
         } else if (map && r.data.features.length && (!fitted.current || ids || filters.streetId || filters.hamletId)) {
           fitToGeoJson(map, r.data, 60)
           fitted.current = true
@@ -356,12 +369,8 @@ export default function MapPage() {
       const zoom = await (map.getSource('houses') as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id)
       map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom })
     })
-    map.on('click', 'houses-point', (e: MapLayerMouseEvent) => {
-      if (pickRef.current !== 'none') return
-      const f = e.features?.[0]
-      if (!f) return
-      const p = f.properties as Record<string, unknown>
-      const [lng, lat] = (f.geometry as Point).coordinates
+    // House popup: on click, and for /map?focus=<id> (BD-02 "chọn nhà bất kỳ, hiển thị vị trí").
+    const showHousePopup = (p: Record<string, unknown>, lng: number, lat: number) => {
       handlers.current.select(String(p.id), false)
       const el = document.createElement('div')
       el.style.fontSize = '13px'
@@ -377,6 +386,19 @@ export default function MapPage() {
         handlers.current.runNearby(lng, lat)
       })
       new maplibregl.Popup({ maxWidth: '300px' }).setLngLat([lng, lat]).setDOMContent(el).addTo(map)
+    }
+    housePopupRef.current = showHousePopup
+    if (pendingFocus.current) {
+      const f = pendingFocus.current
+      pendingFocus.current = null
+      showHousePopup(f.p, f.lng, f.lat)
+    }
+    map.on('click', 'houses-point', (e: MapLayerMouseEvent) => {
+      if (pickRef.current !== 'none') return
+      const f = e.features?.[0]
+      if (!f) return
+      const [lng, lat] = (f.geometry as Point).coordinates
+      showHousePopup(f.properties as Record<string, unknown>, lng, lat)
     })
     map.on('click', 'streets-line', (e: MapLayerMouseEvent) => {
       if (pickRef.current !== 'none') return

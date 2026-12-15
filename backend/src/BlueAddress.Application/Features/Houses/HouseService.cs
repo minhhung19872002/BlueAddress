@@ -348,7 +348,11 @@ public partial class HouseService(IAppDbContext db, ICurrentUser me, IPiiProtect
         var hamletName = h.HamletId is null ? null : await db.AdminUnits.AsNoTracking().Where(a => a.Id == h.HamletId).Select(a => a.Name).FirstOrDefaultAsync(ct);
         var communeName = await db.AdminUnits.AsNoTracking().Where(a => a.Id == h.CommuneId).Select(a => a.Name).FirstOrDefaultAsync(ct);
         var auto = AddressFormatter.Format(h.CurrentNumber, street?.Name ?? h.RawStreetName, hamletName, communeName, s.ProvinceName);
-        h.NewAddress = string.IsNullOrWhiteSpace(i.NewAddress) ? auto : VnText.Nfc(i.NewAddress);
+        // The edit form sends back the stored address: if it is unchanged and was itself auto-generated,
+        // regenerate it (number/street/hamlet may have changed); a hand-written address is kept.
+        var keepCustom = !string.IsNullOrWhiteSpace(i.NewAddress)
+            && !(i.NewAddress == h.NewAddress && h.NewAddress == PreviousAutoAddress(h.StandardizedAddressJson));
+        h.NewAddress = keepCustom ? VnText.Nfc(i.NewAddress!) : auto;
         h.StandardizedAddressJson = JsonSerializer.Serialize(new { number = h.CurrentNumber, street = street?.Name ?? h.RawStreetName, hamlet = hamletName, commune = communeName, province = s.ProvinceName });
         h.StatusId = await StatusIdAsync(h.NumberStatus, ct);
     }
@@ -357,6 +361,19 @@ public partial class HouseService(IAppDbContext db, ICurrentUser me, IPiiProtect
     {
         [NumberStatus.HasNumber] = "HN_HAS", [NumberStatus.NoNumber] = "HN_NO", [NumberStatus.PlannedNew] = "HN_PLAN_NEW", [NumberStatus.PlannedChange] = "HN_PLAN_CHANGE",
     };
+
+    /// <summary>The address that was auto-generated at the last save (from StandardizedAddressJson), or null.</summary>
+    private static string? PreviousAutoAddress(string? json)
+    {
+        if (string.IsNullOrEmpty(json)) return null;
+        try
+        {
+            var p = JsonSerializer.Deserialize<JsonElement>(json);
+            string? S(string k) => p.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            return AddressFormatter.Format(S("number"), S("street"), S("hamlet"), S("commune"), S("province"));
+        }
+        catch (JsonException) { return null; }
+    }
 
     public async Task<Guid?> StatusIdAsync(NumberStatus ns, CancellationToken ct)
     {

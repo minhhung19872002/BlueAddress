@@ -1,0 +1,160 @@
+# BlueAddress CI/CD: kiểm thử → build image (GHCR) → triển khai qua SSH (có quay lui, deploy/deploy.sh).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - name: Build
+        run: dotnet build backend/BlueAddress.slnx -c Release
+      # Integration tests start PostGIS via Testcontainers (Docker is available on ubuntu runners).
+      - name: Test
+        run: dotnet test backend/BlueAddress.slnx -c Release --no-build --logger "trx;LogFilePrefix=test" --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: backend-test-results, path: TestResults }
+      - name: Vulnerable packages
+        run: dotnet list backend/BlueAddress.slnx package --vulnerable --include-transitive | tee vuln.txt && ! grep -qE "Critical|High" vuln.txt
+
+  web:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { app: [web, portal] }
+    defaults:
+      run: { working-directory: "${{ matrix.app }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "${{ matrix.app }}/package-lock.json" }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -b
+      - run: npx vitest run
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: mobile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "3.47.2", channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build web --release --base-href /app/ --no-web-resources-cdn
+      # DD-10: APK per commune flavor (flavors/*.json); runners have Android SDK licenses accepted.
+      - uses: actions/setup-java@v4
+        if: github.event_name != 'pull_request'
+        with: { distribution: temurin, java-version: "17" }
+      - name: APK (TANAN)
+        if: github.event_name != 'pull_request'
+        run: |
+          API=$(jq -r .apiUrl flavors/TANAN.json)
+          flutter build apk --release --flavor tanan --dart-define=API_URL=$API \
+            "--dart-define=UNIT_NAME=$(jq -r .unitName flavors/TANAN.json)" "--dart-define=APP_NAME=$(jq -r .appName flavors/TANAN.json)"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with: { name: apk-tanan, path: mobile/build/app/outputs/flutter-apk/app-tanan-release.apk }
+
+  e2e:
+    # SPEC §15 kịch bản trình diễn chạy trên toàn bộ stack docker (HTTP, cấu hình nginx.http.conf).
+    needs: [backend, web]
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-postgres-password-0123456789
+      MINIO_ROOT_PASSWORD: ci-minio-password-0123456789
+      JWT_SIGNING_KEY: ci-jwt-signing-key-for-e2e-only-0123456789abcdef
+      PII_KEY: ci-pii-key-for-e2e-only-0123456789abcdefghij
+      ASPNETCORE_ENVIRONMENT: Demo
+      SEED_DEMO: "true"
+      NGINX_CONF: nginx.http.conf
+      HTTP_PORT: "8080"
+      HTTPS_PORT: "8443"
+      LOGIN_RATE_PER_MINUTE: "300"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack
+        run: |
+          mkdir -p deploy/certs backups
+          docker compose up -d --build postgis minio api web portal nginx
+          for i in $(seq 1 90); do curl -fsS http://localhost:8080/health/ready && break; sleep 5; done
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: e2e/package-lock.json }
+      - working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          BASE_URL=http://localhost:8080 npx playwright test --project=demo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: playwright-report, path: e2e/playwright-report }
+      - if: failure()
+        run: docker compose logs api | tail -300
+
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, web, mobile, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { name: api, context: backend }
+          - { name: web, context: web }
+          - { name: portal, context: portal }
+          - { name: field, context: mobile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - id: repo
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          build-args: VERSION=1.0.${{ github.run_number }}
+          tags: |
+            ${{ steps.repo.outputs.name }}/${{ matrix.name }}:${{ github.sha }}
+            ${{ steps.repo.outputs.name }}/${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    # Bật bằng biến repo DEPLOY_ENABLED=true + secrets DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_PATH.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    needs: [images]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy over SSH (backup → pull → up → health check → rollback on failure)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd ${{ secrets.DEPLOY_PATH }}
+            git fetch --quiet origin main && git reset --hard origin/main
+            ./deploy/deploy.sh ${{ github.sha }}

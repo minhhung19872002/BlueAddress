@@ -45,7 +45,7 @@ public class DemoSignatureProvider(IFileStorage storage, IConfiguration cfg) : I
     private static readonly SemaphoreSlim Gate = new(1, 1);
     public string Name => "demo";
 
-    private string Password => cfg["Signing:DemoPfxPassword"] ?? "blueaddress-demo";
+    private string Password => cfg["Signing:DemoPfxPassword"] is { Length: > 0 } p ? p : "blueaddress-demo";
 
     private async Task<X509Certificate2> CertAsync(CancellationToken ct)
     {

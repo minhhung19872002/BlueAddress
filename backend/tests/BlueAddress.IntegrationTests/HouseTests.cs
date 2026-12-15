@@ -47,6 +47,28 @@ public class HouseTests(ApiFactory f)
     }
 
     [Fact]
+    public async Task HS03_Number_change_regenerates_auto_address_but_keeps_custom_one()
+    {
+        var admin = await f.LoginAsync("admin");
+        var (kp1, _) = await HamletsAsync(admin);
+        var street = await StreetAsync(admin, "T-ADR");
+        var h = await Json(await admin.PostAsJsonAsync("/api/v1/houses", new { hamletId = kp1, streetId = street, currentNumber = "10", ownerName = "A", lng = 106.4040, lat = 10.5401 }, ApiFactory.Json));
+        var id = h.GetProperty("id").GetGuid();
+        var auto = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/houses/{id}")).GetProperty("newAddress").GetString()!;
+        auto.Should().StartWith("10 Đường Thử T-ADR");
+
+        // Edit form sends the stored (auto) address back unchanged → regenerated for the new number.
+        (await admin.PutAsJsonAsync($"/api/v1/houses/{id}", new { currentNumber = "12", newAddress = auto }, ApiFactory.Json)).EnsureSuccessStatusCode();
+        var after = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/houses/{id}");
+        after.GetProperty("newAddress").GetString().Should().StartWith("12 Đường Thử T-ADR");
+
+        // A hand-written address is kept across later edits.
+        (await admin.PutAsJsonAsync($"/api/v1/houses/{id}", new { newAddress = "12 Đường Thử, cạnh chợ Tân An" }, ApiFactory.Json)).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/v1/houses/{id}", new { notes = "x", newAddress = "12 Đường Thử, cạnh chợ Tân An" }, ApiFactory.Json)).EnsureSuccessStatusCode();
+        (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/houses/{id}")).GetProperty("newAddress").GetString().Should().Be("12 Đường Thử, cạnh chợ Tân An");
+    }
+
+    [Fact]
     public async Task HS02_Create_generates_code_address_side_and_warns_duplicate()
     {
         var admin = await f.LoginAsync("diachinh");

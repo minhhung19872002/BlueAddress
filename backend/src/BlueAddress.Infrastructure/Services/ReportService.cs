@@ -19,11 +19,13 @@ public record ReportTable(string Key, string Title, string? Subtitle, List<Repor
 public record ReportQuery(Guid? HamletId = null, Guid? StreetId = null, DateOnly? From = null, DateOnly? To = null, string? Status = null);
 
 /// <summary>Per-hamlet progress used by the dashboard, report 2 and the choropleth (bản đồ chuyên đề).</summary>
-public record HamletStat(Guid? Id, string Name, int Houses, int Households, int Surveyed, int Numbered, int PlateTarget, int PlateInstalled, int Imported, int Created, int Survey)
+public record HamletStat(Guid? Id, string Name, int Houses, int Households, int Surveyed, int Numbered, int PlateTarget, int PlateInstalled, int Imported, int Created, int Survey, int Approved = 0)
 {
     public double SurveyedPct => Houses == 0 ? 0 : Math.Round(Surveyed * 100.0 / Houses, 1);
     public double NumberedPct => Houses == 0 ? 0 : Math.Round(Numbered * 100.0 / Houses, 1);
     public double PlatedPct => PlateTarget == 0 ? 0 : Math.Round(PlateInstalled * 100.0 / PlateTarget, 1);
+    /// <summary>§15 tình huống 11: hồ sơ đã phê duyệt / ký duyệt.</summary>
+    public double ApprovedPct => Houses == 0 ? 0 : Math.Round(Approved * 100.0 / Houses, 1);
 }
 
 public class ReportService(AppDbContext db, FieldService field)
@@ -58,6 +60,7 @@ public class ReportService(AppDbContext db, FieldService field)
             Imported = g.Count(h => h.Source == RecordSource.InitialImport),
             Created = g.Count(h => h.Source == RecordSource.Created),
             Survey = g.Count(h => h.Source == RecordSource.Survey),
+            Approved = g.Count(h => h.ReviewStage == ReviewStage.Approved || h.ReviewStage == ReviewStage.Signed),
         }).ToListAsync(ct);
         var surveyed = await Surveyed(s).GroupBy(h => h.HamletId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key ?? Guid.Empty, x => x.N, ct);
         var hamlets = await db.AdminUnits.AsNoTracking().Where(a => a.Level == AdminLevel.Hamlet).OrderBy(a => a.SortOrder)
@@ -66,12 +69,12 @@ public class ReportService(AppDbContext db, FieldService field)
         {
             var a = agg.FirstOrDefault(x => x.Key == h.Id);
             return new HamletStat(h.Id, h.Name, a?.Houses ?? 0, a?.Households ?? 0, surveyed.GetValueOrDefault(h.Id), a?.Numbered ?? 0, a?.PlateTarget ?? 0,
-                a?.PlateInstalled ?? 0, a?.Imported ?? 0, a?.Created ?? 0, a?.Survey ?? 0);
+                a?.PlateInstalled ?? 0, a?.Imported ?? 0, a?.Created ?? 0, a?.Survey ?? 0, a?.Approved ?? 0);
         }).ToList();
         var none = agg.FirstOrDefault(x => x.Key == null);
         if (none is not null)
             rows.Add(new HamletStat(null, "(Chưa xác định khu phố)", none.Houses, none.Households, surveyed.GetValueOrDefault(Guid.Empty), none.Numbered,
-                none.PlateTarget, none.PlateInstalled, none.Imported, none.Created, none.Survey));
+                none.PlateTarget, none.PlateInstalled, none.Imported, none.Created, none.Survey, none.Approved));
         return rows;
     }
 
@@ -123,6 +126,7 @@ public class ReportService(AppDbContext db, FieldService field)
             households = Sum(h => h.Households),
             surveyed = Sum(h => h.Surveyed), surveyedPct = Pct(Sum(h => h.Surveyed), houses),
             numbered = Sum(h => h.Numbered), numberedPct = Pct(Sum(h => h.Numbered), houses),
+            approved = Sum(h => h.Approved), approvedPct = Pct(Sum(h => h.Approved), houses),
             plateTarget = Sum(h => h.PlateTarget), plateInstalled = Sum(h => h.PlateInstalled), platedPct = Pct(Sum(h => h.PlateInstalled), Sum(h => h.PlateTarget)),
             tasks = new { total = taskTotal, completed = taskDone, pct = Pct(taskDone, taskTotal), byStatus = tasks.ToDictionary(t => t.Key.ToString(), t => t.N) },
             campaigns = new { total = campaigns.Sum(c => c.N), running = campaigns.Where(c => c.Key == CampaignStatus.Running).Sum(c => c.N) },

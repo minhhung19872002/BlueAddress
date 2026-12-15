@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -8,6 +10,10 @@ android {
     namespace = "vn.bluestar.blueaddress_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+
+    buildFeatures {
+        resValues = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -27,6 +33,22 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "app_name", "BlueAddress")
+    }
+
+    // DD-10: one flavor per deploying commune, generated from mobile/flavors/<MaXa>.json
+    // (own applicationId + app name; icons in src/<flavor>/res written by tools/build_flavor.ps1).
+    flavorDimensions += "unit"
+    productFlavors {
+        file("../../flavors").listFiles { f -> f.extension == "json" }?.sortedBy { it.name }?.forEach { f ->
+            @Suppress("UNCHECKED_CAST")
+            val cfg = JsonSlurper().parse(f) as Map<String, Any>
+            create(cfg["flavor"] as String) {
+                dimension = "unit"
+                applicationId = cfg["applicationId"] as String
+                resValue("string", "app_name", cfg["appName"] as String)
+            }
+        }
     }
 
     buildTypes {

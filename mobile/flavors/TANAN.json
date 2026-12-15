@@ -1,0 +1,10 @@
+{
+  "code": "TANAN",
+  "flavor": "tanan",
+  "applicationId": "vn.bluestar.blueaddress.tanan",
+  "appName": "Số nhà Tân An",
+  "unitName": "UBND Phường Tân An",
+  "apiUrl": "https://sonha.tanan.tayninh.gov.vn",
+  "logo": "flavors/TANAN/logo.png",
+  "themeColor": "#0B5CAB"
+}

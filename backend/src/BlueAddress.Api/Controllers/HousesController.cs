@@ -172,7 +172,7 @@ public class HousesController(HouseService houses, HouseQueryService query, Hous
     // ---------- Photos (HS-04) ----------
 
     [HttpPost("{id:guid}/photos"), HasPermission(Perms.HousePhotoAdd), RequestSizeLimit(30_000_000)]
-    public async Task<object> AddPhoto(Guid id, [FromForm] IFormFile file, [FromForm] PhotoType photoType, [FromForm] Guid? clientId,
+    public async Task<object> AddPhoto(Guid id, IFormFile file, [FromForm] PhotoType photoType, [FromForm] Guid? clientId,
         [FromForm] double? lng, [FromForm] double? lat, [FromForm] DateTime? takenAt, CancellationToken ct)
     {
         if (clientId is null && Guid.TryParse(Request.Headers["Idempotency-Key"], out var key)) clientId = key;

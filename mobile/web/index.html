@@ -18,10 +18,12 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="BlueAddress - ung dung hien truong">
+  <meta name="description" content="BlueAddress – ứng dụng hiện trường quản lý số nhà">
+  <meta name="theme-color" content="#0B5CAB">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="BlueAddress">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
@@ -42,5 +44,7 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <!-- PWA shell cache (sw.js); external file so the CSP needs no 'unsafe-inline'. -->
+  <script src="register-sw.js" defer></script>
 </body>
 </html>

@@ -114,6 +114,7 @@ export default function DashboardPage() {
                   <Bar dataKey="surveyedPct" name="Khảo sát" fill="#722ed1" radius={[3, 3, 0, 0]} />
                   <Bar dataKey="numberedPct" name="Đánh số" fill="#52c41a" radius={[3, 3, 0, 0]} />
                   <Bar dataKey="platedPct" name="Gắn biển" fill="#fa8c16" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="approvedPct" name="Phê duyệt" fill="#1677ff" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
