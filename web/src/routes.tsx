@@ -22,6 +22,7 @@ export const routes: RouteDef[] = [
   { path: '/street-reconcile', component: L(() => import('./pages/catalog/StreetReconcilePage')), perms: ['catalog.streets.manage'] },
   { path: '/plans', component: L(() => import('./pages/plans/PlansPage')), perms: ['plan.view'] },
   { path: '/plans/:id', component: L(() => import('./pages/plans/PlanDetailPage')), perms: ['plan.view'] },
+  { path: '/reports', component: L(() => import('./pages/ReportsPage')), perms: ['report.view'] },
   { path: '/plates', component: L(() => import('./pages/plates/PlatesPage')), perms: ['plate.view'] },
   { path: '/campaigns', component: L(() => import('./pages/field/CampaignsPage')), perms: ['survey.campaign.manage', 'install.campaign.manage', 'survey.accept', 'install.accept', 'report.view'] },
   { path: '/campaigns/:id', component: L(() => import('./pages/field/CampaignDetailPage')), perms: ['survey.campaign.manage', 'install.campaign.manage', 'survey.accept', 'install.accept', 'report.view'] },

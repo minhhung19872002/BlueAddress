@@ -45,6 +45,9 @@ public static class DependencyInjection
         services.AddScoped<RuleCheckService>();
         services.AddScoped<PlateService>();
         services.AddScoped<FieldService>();
+        services.AddScoped<ReportService>();
+        services.AddScoped<MapService>();
+        services.AddScoped<DeadlineReminderJob>();
         services.AddSingleton<RuleCheckTrigger>();
         services.AddHostedService<RuleCheckWorker>();
         services.AddSingleton<INotificationChannel, LogNotificationChannel>();

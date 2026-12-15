@@ -35,7 +35,7 @@ export default function PlatesPage() {
   const hamlets = useHamlets()
   const streets = useStreetsLite()
   const [sp] = useSearchParams()
-  const [f, setF] = React.useState<{ status?: string; hamletId?: string; streetId?: string; search?: string; page: number; pageSize: number }>({ page: 1, pageSize: 20, search: sp.get('q') ?? undefined })
+  const [f, setF] = React.useState<{ status?: string; hamletId?: string; streetId?: string; search?: string; page: number; pageSize: number }>({ page: 1, pageSize: 20, search: sp.get('q') ?? undefined, status: sp.get('status') ?? undefined })
   const q = useQuery({ queryKey: ['plates', f], queryFn: async () => (await api.get<ListRes>('/plates', { params: clean(f) })).data })
   const [openId, setOpenId] = React.useState<string | null>(null)
   const [issueOpen, setIssueOpen] = React.useState(false)
