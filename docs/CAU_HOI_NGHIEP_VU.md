@@ -15,3 +15,7 @@ cần UBND Phường Tân An / Sở Xây dựng xác nhận.
 | 8 | DM-03 | Dữ liệu tuyến dùng nguồn nào (OSM, bản đồ địa chính, số hóa thủ công)? | Dữ liệu mẫu mô phỏng + công cụ nhập OSM | `tools/osm-streets-import` |
 | 9 | HS-02 | Khoảng cách tối đa từ nhà tới tim đường trước khi cảnh báo? | 100 m | Cấu hình → Ngưỡng xa tuyến |
 | 10 | QT-06 | Cán bộ khu phố có được lập hồ sơ cho nhà ở khu phố khác khi được giao nhiệm vụ? | Có, nếu hồ sơ gắn với nhiệm vụ được giao | (logic, theo nhiệm vụ) |
+| 11 | TC-01 | Nhiệm vụ gắn biển lấy những biển nào trong phân vùng? | Biển "Đã cấp" và "Chưa gắn được", chưa thuộc nhiệm vụ thi công khác đang mở | (logic, `FieldService.CreateTaskAsync`) |
+| 12 | TC-02 | Tiến độ nhiệm vụ gắn biển tính thế nào? | Biển được xác nhận (đã gắn / chưa gắn được) sau khi nhà vào nhiệm vụ; kết quả "chưa gắn được" từ đợt trước không tính | (logic) |
+| 13 | BS-02 | Xác nhận "Đã gắn" có bắt buộc ảnh hiện trường? | Không chặn; nghiệm thu báo "Thiếu ảnh hiện trường gắn biển" | (cảnh báo kiểm soát chất lượng KS-04) |
+| 14 | KS-05 | Kế hoạch ngày tính theo ngày làm việc nào? | Nút "Chia đều" bỏ Chủ nhật; có thể sửa tay từng ngày, theo khu phố / cán bộ | Đợt → Kế hoạch theo ngày |

@@ -172,6 +172,7 @@ public class AppDbContext : DbContext, IAppDbContext
         mb.Entity<HousePlate>().HasIndex(p => p.HouseId);
         mb.Entity<HousePlateEvent>().HasIndex(p => p.PlateId);
         mb.Entity<Zone>().HasMany(z => z.Streets).WithOne().HasForeignKey(s => s.ZoneId);
+        mb.Entity<FieldTask>().HasOne(t => t.Assignee).WithMany().HasForeignKey(t => t.AssigneeUserId).OnDelete(DeleteBehavior.Restrict);
         mb.Entity<FieldTask>().HasIndex(t => t.AssigneeUserId);
         mb.Entity<FieldTaskEvent>().HasIndex(t => t.TaskId);
         mb.Entity<AdminDossier>().HasIndex(d => d.DossierNo).IsUnique();

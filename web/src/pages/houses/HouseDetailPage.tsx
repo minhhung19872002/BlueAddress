@@ -5,6 +5,7 @@ import { Alert, App, Button, Card, Col, Descriptions, Dropdown, Empty, Image, Ro
 import { DownOutlined, EditOutlined, EyeOutlined, PrinterOutlined, UploadOutlined } from '@ant-design/icons'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap } from 'maplibre-gl'
+import { AuthImage, PhotoPreview } from '../../components/AuthImage'
 import { api, errMsg, postDownload } from '../../api/client'
 import { PageHeader } from '../../components/common'
 import { BaseMap } from '../../components/map/BaseMap'
@@ -12,43 +13,6 @@ import { useEnums } from '../../lib/meta'
 import { fmtDateTime, fmtNum } from '../../lib/format'
 import { useAuth } from '../../stores/auth'
 import { askReason, Flags, PLATE_COLORS, REVIEW_ACTIONS, ReviewTag, StatusTag, useReview } from './houseShared'
-
-/** Authenticated image (photos need the bearer token). */
-function AuthImage({ src, ...rest }: { src: string } & React.ComponentProps<typeof Image>) {
-  const [url, setUrl] = React.useState<string>()
-  React.useEffect(() => {
-    let u: string | undefined
-    api
-      .get(src, { responseType: 'blob' })
-      .then((r) => {
-        u = URL.createObjectURL(r.data)
-        setUrl(u)
-      })
-      .catch(() => undefined)
-    return () => {
-      if (u) URL.revokeObjectURL(u)
-    }
-  }, [src])
-  return url ? <Image src={url} {...rest} /> : <div style={{ width: rest.width ?? 160, height: 120, background: 'rgba(128,128,128,.15)', borderRadius: 6 }} />
-}
-
-function PhotoPreview({ id }: { id: string }) {
-  const [full, setFull] = React.useState<string>()
-  return (
-    <AuthImage
-      src={`/houses/photos/${id}?thumb=true`}
-      width={160}
-      height={120}
-      style={{ objectFit: 'cover', borderRadius: 6 }}
-      preview={{
-        src: full,
-        onVisibleChange: (v) => {
-          if (v && !full) api.get(`/houses/photos/${id}`, { responseType: 'blob' }).then((r) => setFull(URL.createObjectURL(r.data)))
-        },
-      }}
-    />
-  )
-}
 
 /** HS-02 xem chi tiết, HS-04 ảnh, HS-06 lịch sử, HS-07 duyệt, HS-08 QR. */
 export default function HouseDetailPage() {

@@ -120,7 +120,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               listenable: s.sync,
               builder: (_, _) => tile('Chờ đồng bộ', s.sync.pending + s.sync.failed, Icons.sync_problem, s.sync.failed > 0 ? Colors.red : Colors.orange, onTap: () => widget.onGo(3)),
             ),
-            tile('Hồ sơ trên máy', k?.total, Icons.home_work, Colors.green, onTap: () => widget.onGo(2)),
+            tile('Hồ sơ trên máy', k?.total, Icons.home_work, Colors.green, onTap: () => _open(context, 'all')),
+            if (s.hasTasks)
+              ListenableBuilder(
+                listenable: s.tasks,
+                builder: (_, _) => tile('Nhiệm vụ đang mở', s.tasks.tasks.where((t) => t['status'] != 'Completed' && t['status'] != 'Submitted').length, Icons.assignment, Colors.deepOrange,
+                    onTap: () => widget.onGo(2)),
+              ),
           ],
         ),
         const SizedBox(height: 16),

@@ -8,17 +8,20 @@ import 'api.dart';
 import 'db.dart';
 import 'repo.dart';
 import 'sync.dart';
+import 'tasks.dart';
 import 'tiles.dart';
 
 /// Root state: session (DD-01), permissions → menu, theme, and the offline services.
 class AppState extends ChangeNotifier {
-  AppState._(this.api, this.db, this.sync, this.repo, this.tiles);
+  AppState._(this.api, this.db, this.sync, this.repo, this.tiles) : tasks = TaskStore(api, db, sync);
 
   final Api api;
   final LocalDb db;
   final SyncService sync;
   final HouseRepo repo;
   final CachedTileProvider tiles;
+  /// DD-04 nhiệm vụ được giao (cached for offline use).
+  final TaskStore tasks;
   Map<String, dynamic>? me;
   bool ready = false;
   ThemeMode themeMode = ThemeMode.system;
@@ -51,6 +54,7 @@ class AppState extends ChangeNotifier {
   bool can(String p) => perms.contains(p);
   bool get canSurvey => can('house.create') || can('survey.task.execute');
   bool get canInstall => can('install.task.execute');
+  bool get hasTasks => can('survey.task.execute') || can('install.task.execute');
   String get displayName => (me?['fullName'] as String?) ?? (me?['username'] as String?) ?? '';
 
   Future<void> _restore() async {
@@ -71,6 +75,8 @@ class AppState extends ChangeNotifier {
       }
       if (me != null) {
         await sync.start();
+        await tasks.restore();
+        unawaited(tasks.refresh());
         unawaited(probeBasemap());
       }
     }
@@ -86,6 +92,8 @@ class AppState extends ChangeNotifier {
     await db.put('user', me!['id'] as String);
     await db.putJson('me', me!);
     await sync.start();
+    await tasks.restore();
+    unawaited(tasks.refresh());
     unawaited(probeBasemap());
     notifyListeners();
   }

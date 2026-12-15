@@ -1034,10 +1034,6 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("AssigneeId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("assignee_id");
-
                     b.Property<Guid>("AssigneeUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("assignee_user_id");
@@ -1116,9 +1112,6 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_field_tasks");
-
-                    b.HasIndex("AssigneeId")
-                        .HasDatabaseName("ix_field_tasks_assignee_id");
 
                     b.HasIndex("AssigneeUserId")
                         .HasDatabaseName("ix_field_tasks_assignee_user_id");
@@ -3320,8 +3313,10 @@ namespace BlueAddress.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("BlueAddress.Domain.User", "Assignee")
                         .WithMany()
-                        .HasForeignKey("AssigneeId")
-                        .HasConstraintName("fk_field_tasks_users_assignee_id");
+                        .HasForeignKey("AssigneeUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_field_tasks_users_assignee_user_id");
 
                     b.HasOne("BlueAddress.Domain.Campaign", "Campaign")
                         .WithMany()

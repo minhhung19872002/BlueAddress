@@ -8,6 +8,7 @@ import 'dashboard_screen.dart';
 import 'map_screen.dart';
 import 'search_screen.dart';
 import 'sync_screen.dart';
+import 'tasks_screen.dart';
 
 /// Bottom navigation; the network / pending badge is shown on every tab (DD-06).
 class HomeShell extends StatefulWidget {
@@ -23,18 +24,30 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    // DD-04: field officers get a "Nhiệm vụ" tab; search then moves to the app bar.
+    final tasks = s.hasTasks;
     final pages = [
       DashboardScreen(onGo: go),
       const MapScreen(),
-      const SearchScreen(),
+      tasks ? const TasksScreen() : const SearchScreen(),
       const SyncScreen(embedded: true),
       const AccountScreen(),
     ];
-    const titles = ['Tổng quan', 'Bản đồ', 'Tra cứu hồ sơ', 'Đồng bộ', 'Tài khoản'];
+    final titles = ['Tổng quan', 'Bản đồ', tasks ? 'Nhiệm vụ của tôi' : 'Tra cứu hồ sơ', 'Đồng bộ', 'Tài khoản'];
     return Scaffold(
       appBar: AppBar(
         title: Text(titles[_tab]),
-        actions: const [SyncBadge(), SizedBox(width: 4)],
+        actions: [
+          if (tasks)
+            IconButton(
+              tooltip: 'Tra cứu hồ sơ',
+              icon: const Icon(Icons.search),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => Scaffold(appBar: AppBar(title: const Text('Tra cứu hồ sơ')), body: const SearchScreen()))),
+            ),
+          const SyncBadge(),
+          const SizedBox(width: 4),
+        ],
       ),
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: NavigationBar(
@@ -43,7 +56,17 @@ class _HomeShellState extends State<HomeShell> {
         destinations: [
           const NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Tổng quan'),
           const NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Bản đồ'),
-          const NavigationDestination(icon: Icon(Icons.search), label: 'Tra cứu'),
+          tasks
+              ? NavigationDestination(
+                  icon: ListenableBuilder(
+                    listenable: s.tasks,
+                    builder: (_, _) {
+                      final open = s.tasks.tasks.where((t) => t['status'] == 'Assigned' || t['status'] == 'Redo').length;
+                      return Badge(isLabelVisible: open > 0, label: Text('$open'), child: const Icon(Icons.assignment_outlined));
+                    },
+                  ),
+                  label: 'Nhiệm vụ')
+              : const NavigationDestination(icon: Icon(Icons.search), label: 'Tra cứu'),
           NavigationDestination(
             icon: ListenableBuilder(
               listenable: s.sync,

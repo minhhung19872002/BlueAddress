@@ -44,7 +44,7 @@ const MENU: Item[] = [
       { key: '/campaigns', label: 'Đợt triển khai', icon: <BranchesOutlined />, perms: ['survey.campaign.manage', 'install.campaign.manage', 'survey.accept', 'install.accept'] },
       { key: '/tasks', label: 'Nhiệm vụ', icon: <ProfileOutlined />, perms: ['survey.campaign.manage', 'install.campaign.manage', 'survey.task.execute', 'install.task.execute', 'survey.accept', 'install.accept'] },
       { key: '/acceptance', label: 'Nghiệm thu', icon: <CheckSquareOutlined />, perms: ['survey.accept', 'install.accept'] },
-      { key: '/survey-stats', label: 'Thống kê khảo sát', icon: <BarChartOutlined />, perms: ['survey.campaign.manage', 'survey.accept', 'report.view'] },
+      { key: '/survey-stats', label: 'Thống kê khảo sát, gắn biển', icon: <BarChartOutlined />, perms: ['survey.campaign.manage', 'install.campaign.manage', 'survey.accept', 'install.accept', 'report.view', 'survey.task.execute', 'install.task.execute'] },
     ],
   },
   { key: '/dossiers', label: 'Hồ sơ hành chính', icon: <FileDoneOutlined />, perms: ['dossier.receive', 'dossier.process', 'dossier.approve', 'dossier.sign'] },

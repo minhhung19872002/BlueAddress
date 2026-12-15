@@ -25,8 +25,10 @@ class _Photo {
 
 /// DD-05 Lập / cập nhật hồ sơ tại hiện trường. Lưu trên máy trước, đồng bộ sau (DD-06).
 class SurveyFormScreen extends StatefulWidget {
-  const SurveyFormScreen({super.key, this.existing, this.initialPoint, this.useGps = false});
+  const SurveyFormScreen({super.key, this.existing, this.initialPoint, this.useGps = false, this.taskId});
   final Map<String, dynamic>? existing;
+  /// DD-04: survey done inside a field task → the server links the house to the task (KS-03 progress).
+  final String? taskId;
   final LatLng? initialPoint;
   final bool useGps;
   @override
@@ -212,6 +214,7 @@ class _SurveyFormScreenState extends State<SurveyFormScreen> {
       'locationAccuracyM': _acc,
       'locationSource': _locSource,
       'source': 'Survey',
+      if (widget.taskId != null) 'taskId': widget.taskId,
       'fromSuggestion': _fromSuggestion,
       'needsReconfirm': _needsReconfirm,
       if (t(_reason) != null) 'reason': t(_reason),

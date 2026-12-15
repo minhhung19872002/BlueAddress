@@ -189,6 +189,16 @@ class SyncService extends ChangeNotifier {
             if (p['lng'] != null) 'lng': p['lng'], if (p['lat'] != null) 'lat': p['lat'], if (p['takenAt'] != null) 'takenAt': p['takenAt'],
           });
           await api.post('/houses/${p['houseId']}/photos', data: form, headers: {'Idempotency-Key': it.id});
+        case 'plate.install':
+          // DD-08 / BS-02: clientId = queue id → the server ignores a replay of the same confirmation.
+          final p = it.payload;
+          final form = FormData.fromMap({
+            'installed': p['installed'].toString(), 'clientId': it.id, 'at': p['at'],
+            if (p['reason'] != null) 'reason': p['reason'], if (p['taskId'] != null) 'taskId': p['taskId'],
+            if (p['lng'] != null) 'lng': p['lng'], if (p['lat'] != null) 'lat': p['lat'],
+            if (it.filePath != null && photoReader != null) 'file': await photoReader!(it.filePath!),
+          });
+          await api.post('/plates/${p['plateId']}/install', data: form, headers: {'Idempotency-Key': it.id});
         default:
           // Generic JSON call: payload = {method, path, body}
           final p = it.payload;
