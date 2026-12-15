@@ -71,6 +71,8 @@ export interface StreetLite {
   name: string
   type: string
   parentStreetId?: string
+  oddSide?: 'Left' | 'Right'
+  aliases?: string[]
 }
 
 export function useStreetsLite() {

@@ -33,5 +33,7 @@ Tài khoản demo: xem `docs/TAI_KHOAN_DEMO.md` (mật khẩu chung `BlueAddress
 - Seed demo (`Seed/DemoSeeder.cs`) chỉ chạy khi chưa có tuyến/nhà; reset dev: `docker compose -f docker-compose.dev.yml down -v`.
 - Nhập tuyến OSM: `tools/osm-streets-import` → `POST /streets/import-geojson`.
 - DM-06 nhập dữ liệu: `Infrastructure/Import` (`TabularReader` xlsx/csv/geojson, tự nhận dòng tiêu đề; `ImportService` ghép cột tự động theo từ đồng nghĩa không dấu, kiểm tra, nhập, tệp lỗi, hoàn tác lô). Tên đường lạ lưu `RawStreetName` → DM-03 `/street-reconcile` gán tuyến + lưu alias.
-- §9 kiểm tra quy tắc: `Services/RuleCheckService` (Hangfire `rule-check` 01:00 giờ VN + `POST /warnings/run`); fingerprint ổn định, tự đóng khi hết vi phạm, cờ `House.HasRuleWarning`.
+- §9 kiểm tra quy tắc: `Services/RuleCheckService` (Hangfire `rule-check` 01:00 giờ VN + `POST /warnings/run`); fingerprint ổn định, tự đóng khi hết vi phạm, cờ `House.HasRuleWarning`. Khi hồ sơ nhà đổi, `AuditInterceptor` gọi `RuleCheckTrigger` → `RuleCheckWorker` chạy lại (gom 30 s, `Jobs:RuleCheckDebounceSeconds`).
+- PA-01..04: thuật toán thuần `Numbering/PlanEngine` (sinh số, kiểm tra), `Features/Plans/PlanService` (thêm nhà theo phạm vi/khoanh vùng, sửa tay `IsManualOverride`, trình/duyệt; phê duyệt trong 1 transaction: số chính thức + lịch sử + biển số). Một nhà chỉ thuộc 1 phương án đang mở.
+- AntD locale: import `antd/es/locale/vi_VN` (bản `antd/locale/...` là CJS, bị bọc `default` → giao diện ra tiếng Anh).
 - Commit theo giai đoạn, push `origin main`.

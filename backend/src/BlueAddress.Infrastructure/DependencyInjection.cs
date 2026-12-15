@@ -43,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<PhotoService>();
         services.AddScoped<Import.ImportService>();
         services.AddScoped<RuleCheckService>();
+        services.AddSingleton<RuleCheckTrigger>();
+        services.AddHostedService<RuleCheckWorker>();
         services.AddSingleton<INotificationChannel, LogNotificationChannel>();
         services.AddHttpClient<IRoutingProvider, OsrmRoutingProvider>(c =>
         {

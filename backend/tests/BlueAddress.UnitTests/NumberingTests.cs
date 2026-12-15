@@ -163,3 +163,62 @@ public class TabularReaderTests
         Assert.Equal("Kinh độ", m["lng"]);
     }
 }
+
+/// <summary>PA-02 sinh số, PA-03 kiểm tra hợp lệ.</summary>
+public class PlanEngineTests
+{
+    private static readonly PlanConfig Seq = new(true, Side.Left, 1, 2, NumberingMethod.Sequential, 2);
+    private static PlanHouse H(Side? side, double? ch, string? num = null, bool loc = true, bool manual = false) => new(Guid.NewGuid(), side, ch, null, num, manual, loc);
+
+    [Fact]
+    public void PA02_Sequential_odd_left_even_right_by_chainage()
+    {
+        var a = H(Side.Left, 50); var b = H(Side.Left, 10); var c = H(Side.Right, 30); var d = H(Side.Right, 5);
+        var r = PlanEngine.Generate(Seq, [a, b, c, d]);
+        Assert.Equal("1", r[b.HouseId]); Assert.Equal("3", r[a.HouseId]);
+        Assert.Equal("2", r[d.HouseId]); Assert.Equal("4", r[c.HouseId]);
+    }
+
+    [Fact]
+    public void PA02_Odd_side_right_start_number_and_manual_override_kept()
+    {
+        var a = H(Side.Right, 10); var b = H(Side.Left, 10); var m = H(Side.Left, 20, "99", manual: true);
+        var r = PlanEngine.Generate(Seq with { OddSide = Side.Right, StartNumber = 10 }, [a, b, m]);
+        Assert.Equal("11", r[a.HouseId]); Assert.Equal("10", r[b.HouseId]); Assert.Equal("99", r[m.HouseId]);
+    }
+
+    [Fact]
+    public void PA02_Distance_method_keeps_parity_and_strictly_increases()
+    {
+        var hs = new[] { H(Side.Left, 20), H(Side.Left, 21), H(Side.Left, 100), H(Side.Right, 40) };
+        var r = PlanEngine.Generate(Seq with { Method = NumberingMethod.Distance, DistanceUnitM = 2 }, hs);
+        Assert.Equal("11", r[hs[0].HouseId]);  // round(20/2)=10 → odd 11
+        Assert.Equal("13", r[hs[1].HouseId]);  // 11 again → bumped past previous
+        Assert.Equal("51", r[hs[2].HouseId]);
+        Assert.Equal("20", r[hs[3].HouseId]);
+    }
+
+    [Fact]
+    public void PA02_No_split_numbers_both_sides_in_one_sequence()
+    {
+        var a = H(Side.Left, 10); var b = H(Side.Right, 20); var c = H(null, 30);
+        var r = PlanEngine.Generate(Seq with { SplitOddEven = false, Step = 1 }, [a, b, c]);
+        Assert.Equal(["1", "2", "3"], new[] { r[a.HouseId], r[b.HouseId], r[c.HouseId] });
+    }
+
+    [Fact]
+    public void PA03_Validate_reports_all_rule_types()
+    {
+        var dup1 = H(Side.Left, 10, "1"); var dup2 = H(Side.Left, 20, "1"); var parity = H(Side.Left, 30, "4"); var noSide = H(null, 40, "7");
+        var noLoc = H(Side.Right, null, "2", loc: false); var outScope = H(Side.Right, 900, "20"); var order = H(Side.Right, 50, "8"); var onStreet = H(Side.Right, 60, "6");
+        var issues = PlanEngine.Validate(Seq with { FromChainageM = 0, ToChainageM = 500 }, [dup1, dup2, parity, noSide, noLoc, outScope, order, onStreet], ["6"]);
+        bool Has(PlanHouse h, string code) => issues.Any(i => i.HouseId == h.HouseId && i.Code == code);
+        Assert.True(Has(dup1, "DUPLICATE_IN_PLAN") && Has(dup2, "DUPLICATE_IN_PLAN"));
+        Assert.True(Has(parity, "WRONG_PARITY"));
+        Assert.True(Has(noSide, "NO_SIDE"));
+        Assert.True(Has(noLoc, "NO_LOCATION"));
+        Assert.True(Has(outScope, "OUT_OF_SCOPE"));
+        Assert.True(Has(onStreet, "DUPLICATE_OUTSIDE"));
+        Assert.True(Has(onStreet, "WRONG_ORDER")); // 6 after 8 on the even side
+    }
+}

@@ -144,3 +144,5 @@ body {
 .maplibregl-popup-content {
   color: #222;
 }
+
+.ba-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #bbb; margin-right: 4px; vertical-align: middle; }

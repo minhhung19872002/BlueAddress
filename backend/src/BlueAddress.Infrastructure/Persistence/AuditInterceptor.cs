@@ -12,7 +12,7 @@ namespace BlueAddress.Infrastructure.Persistence;
 /// QT-07: automatic audit for Create/Update/Delete (soft delete) with before/after JSON of changed fields only;
 /// masks CCCD / phone. Also stamps audit columns and writes HS-06 per-field house change log.
 /// </summary>
-public class AuditInterceptor(ICurrentUser user) : SaveChangesInterceptor
+public class AuditInterceptor(ICurrentUser user, Services.RuleCheckTrigger ruleCheck) : SaveChangesInterceptor
 {
     /// <summary>Bulk seed / import undo may suppress per-row audit entries (a summary entry is written instead).</summary>
     public static readonly AsyncLocal<bool> Suppress = new();
@@ -73,6 +73,9 @@ public class AuditInterceptor(ICurrentUser user) : SaveChangesInterceptor
                         break;
                 }
             }
+
+            if (entry.Entity is House && (entry.State != EntityState.Modified || entry.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(House.HasRuleWarning))))
+                ruleCheck.Request();
 
             var type = entry.Entity.GetType();
             if (Suppress.Value || Skip.Contains(type)) continue;
