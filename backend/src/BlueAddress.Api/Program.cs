@@ -17,6 +17,7 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
 
 builder.Services.AddInfrastructure(cfg);
 builder.Services.AddApplication();

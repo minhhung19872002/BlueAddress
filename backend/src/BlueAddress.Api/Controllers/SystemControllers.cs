@@ -238,7 +238,7 @@ public class RolesController(AppDbContext db, ISettingsService settings) : Contr
             var s = await settings.GetAsync(ct);
             var headers = new List<string> { "Nhóm", "Mã quyền", "Tên quyền" }; headers.AddRange(roles.Select(r => r.Name));
             var rows = perms.Select(p => (IReadOnlyList<string>)new List<string> { p.Group, p.Code, p.Name }
-                .Concat(roles.Select(r => r.RolePermissions.Any(x => x.PermissionCode == p.Code) ? "✓" : "")).ToList());
+                .Concat(roles.Select(r => r.RolePermissions.Any(x => x.PermissionCode == p.Code) ? "X" : "")).ToList());
             var widths = new List<float> { 2.2f, 4f, 4.5f }; widths.AddRange(roles.Select(_ => 1.6f));
             return File(PdfExport.Table(s.UnitName, "Ma trận phân quyền", $"Hệ thống BlueAddress — {perms.Count} quyền × {roles.Count} vai trò", headers, rows, true, widths.ToArray()),
                 "application/pdf", "ma-tran-phan-quyen.pdf");

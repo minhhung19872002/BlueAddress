@@ -14,6 +14,8 @@ namespace BlueAddress.Infrastructure.Persistence;
 /// </summary>
 public class AuditInterceptor(ICurrentUser user) : SaveChangesInterceptor
 {
+    public static readonly JsonSerializerOptions JsonOpts = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     private static readonly HashSet<Type> Skip =
     [
         typeof(AuditLog), typeof(Notification), typeof(RefreshToken), typeof(ClientTelemetry), typeof(IdempotencyRecord),
@@ -105,8 +107,8 @@ public class AuditInterceptor(ICurrentUser user) : SaveChangesInterceptor
             {
                 At = now, UserId = uid, Username = user.Username, Ip = user.Ip, UserAgent = Trunc(user.UserAgent, 300),
                 EntityType = type.Name, EntityId = id, Action = action,
-                BeforeJson = before is null ? null : JsonSerializer.Serialize(before),
-                AfterJson = after is null ? null : JsonSerializer.Serialize(after),
+                BeforeJson = before is null ? null : JsonSerializer.Serialize(before, JsonOpts),
+                AfterJson = after is null ? null : JsonSerializer.Serialize(after, JsonOpts),
             });
         }
 
@@ -133,6 +135,6 @@ public class AuditInterceptor(ICurrentUser user) : SaveChangesInterceptor
         };
     }
 
-    private static string? Str(object? v) => v switch { null => null, string s => s, _ => JsonSerializer.Serialize(v).Trim('"') };
+    private static string? Str(object? v) => v switch { null => null, string s => s, _ => JsonSerializer.Serialize(v, JsonOpts).Trim('"') };
     private static string? Trunc(string? s, int n) => s is null ? null : s.Length <= n ? s : s[..n];
 }

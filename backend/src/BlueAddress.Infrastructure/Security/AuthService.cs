@@ -34,6 +34,7 @@ public static class ClaimNames
 public partial class AuthService(AppDbContext db, JwtOptions opt, ISettingsService settings, ILogger<AuthService> log)
 {
     private static readonly PasswordHasher<User> Hasher = new();
+    private static readonly string DummyHash = Hasher.HashPassword(null!, "dummy-password-for-timing");
     public const string GenericLoginError = "Tên đăng nhập hoặc mật khẩu không đúng";
 
     public static string HashPassword(string password) => Hasher.HashPassword(null!, password);
@@ -58,7 +59,7 @@ public partial class AuthService(AppDbContext db, JwtOptions opt, ISettingsServi
         if (user is null)
         {
             // Same cost path to avoid user enumeration timing.
-            VerifyPassword("AQAAAAIAAYagAAAAEJ3d0Z9", password);
+            VerifyPassword(DummyHash, password);
             await Audit(null, username, ip, device, "LoginFailed", "Đăng nhập thất bại", ct);
             throw new BusinessException("AUTH_INVALID", GenericLoginError, 401);
         }

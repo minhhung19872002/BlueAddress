@@ -15,7 +15,7 @@ public static class PdfExport
         {
             page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
             page.Margin(1.5f, Unit.Centimetre);
-            page.DefaultTextStyle(t => t.FontSize(9).FontFamily("Times New Roman", "Arial", "DejaVu Sans"));
+            page.DefaultTextStyle(t => t.FontSize(9).FontFamily("Lato"));
             page.Header().Column(col =>
             {
                 col.Item().Row(r =>

@@ -54,7 +54,7 @@ public class ProblemExceptionHandler(ILogger<ProblemExceptionHandler> log, IHost
             case BadHttpRequestException bre: status = bre.StatusCode; code = "BAD_REQUEST"; title = bre.Message; break;
             default:
                 log.LogError(ex, "Unhandled error");
-                status = 500; code = "INTERNAL"; title = env.IsDevelopment() ? ex.Message : "Đã xảy ra lỗi hệ thống. Vui lòng thử lại."; break;
+                status = 500; code = "INTERNAL"; title = env.IsDevelopment() || env.IsEnvironment("Testing") ? ex.GetType().Name + ": " + ex.Message : "Đã xảy ra lỗi hệ thống. Vui lòng thử lại."; break;
         }
         var pd = new ProblemDetails { Status = status, Title = title, Type = $"https://blueaddress.vn/errors/{code}" };
         pd.Extensions["code"] = code;
